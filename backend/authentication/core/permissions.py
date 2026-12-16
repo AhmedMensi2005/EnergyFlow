@@ -47,7 +47,7 @@ class IsAdminOrSuperAdmin(BasePermission):
         )
 
 
-class IsOperateur(BasePermission):
+class IsOperator(BasePermission):
 
     def has_permission(self, request, view):
 
@@ -56,11 +56,11 @@ class IsOperateur(BasePermission):
 
         return hasattr(
             request.user,
-            "operateur"
+            "operator"
         )
 
 
-class IsAdminOrOperateur(BasePermission):
+class IsAdminOrOperator(BasePermission):
 
     def has_permission(self, request, view):
 
@@ -75,6 +75,6 @@ class IsAdminOrOperateur(BasePermission):
             or
             hasattr(
                 request.user,
-                "operateur"
+                "operator"
             )
         )

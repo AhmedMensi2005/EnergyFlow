@@ -117,11 +117,16 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://localhost:5174",
 ]
-AUTH_USER_MODEL = "authentication.Utilisateur"
+AUTH_USER_MODEL = "authentication.User"
 CORS_ALLOW_ALL_ORIGINS = True
 
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Tunisia is the billing timezone: month boundaries and tariff tranches reset
+# at Tunisian midnight, not UTC/Chicago.
+TIME_ZONE = "Africa/Tunis"
+USE_TZ = True
 AUTHENTICATION_BACKENDS = [
     "authentication.core.authentication.EmailBackend",
 ]

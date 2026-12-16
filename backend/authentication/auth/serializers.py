@@ -2,13 +2,13 @@ from django.contrib.auth import authenticate
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from authentication.models import Utilisateur
+from authentication.models import User
 
 
 class RegisterSerializer(serializers.ModelSerializer):
 
     class Meta:
-        model = Utilisateur
+        model = User
         fields = [
             "username",
             "email",
@@ -22,7 +22,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
 
-        if Utilisateur.objects.filter(
+        if User.objects.filter(
             email=value
         ).exists():
 
@@ -34,7 +34,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
 
-        return Utilisateur.objects.create_user(
+        return User.objects.create_user(
             **validated_data
         )
 

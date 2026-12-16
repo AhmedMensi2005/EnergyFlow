@@ -1,8 +1,5 @@
 from rest_framework import serializers
-from django.contrib.auth import get_user_model
-from authentication.models import Admin, Operateur, Utilisateur
-
-User = get_user_model()
+from authentication.models import Admin, Operator, User
 
 
 class AdminCreateSerializer(serializers.Serializer):
@@ -13,20 +10,20 @@ class AdminCreateSerializer(serializers.Serializer):
 
     def create(self, validated_data):
 
-        user = Utilisateur.objects.create_user(
+        user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"]
         )
 
         Admin.objects.create(
-            utilisateur=user
+            user=user
         )
 
         return user
 
 
-class OperateurCreateSerializer(serializers.Serializer):
+class OperatorCreateSerializer(serializers.Serializer):
 
     username = serializers.CharField()
     email = serializers.EmailField()
@@ -34,20 +31,20 @@ class OperateurCreateSerializer(serializers.Serializer):
 
     def create(self, validated_data):
 
-        user = Utilisateur.objects.create_user(
+        user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data["email"],
             password=validated_data["password"]
         )
 
-        Operateur.objects.create(
-            utilisateur=user
+        Operator.objects.create(
+            user=user
         )
 
         return user
 
 
-class UtilisateurSerializer(serializers.ModelSerializer):
+class UserSerializer(serializers.ModelSerializer):
 
     role = serializers.ReadOnlyField()
 
@@ -56,7 +53,7 @@ class UtilisateurSerializer(serializers.ModelSerializer):
 
     class Meta:
 
-        model = Utilisateur
+        model = User
 
         fields = [
             "id",
@@ -73,18 +70,18 @@ class UtilisateurSerializer(serializers.ModelSerializer):
         if hasattr(obj, "admin"):
             return obj.admin.date_ajout
 
-        if hasattr(obj, "operateur"):
-            return obj.operateur.date_ajout
+        if hasattr(obj, "operator"):
+            return obj.operator.date_ajout
 
-        return None
+        return obj.date_joined
 
     def get_date_suppression(self, obj):
 
         if hasattr(obj, "admin"):
             return obj.admin.date_suppression
 
-        if hasattr(obj, "operateur"):
-            return obj.operateur.date_suppression
+        if hasattr(obj, "operator"):
+            return obj.operator.date_suppression
 
         return None
 
@@ -93,7 +90,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
     class Meta:
 
-        model = Utilisateur
+        model = User
 
         fields = [
             "username"
@@ -117,13 +114,116 @@ class PasswordUpdateSerializer(serializers.Serializer):
         return instance
 
 
+class ProfileUpdateSerializer(serializers.ModelSerializer):
+
+    # Display names may contain spaces ("Admin Test"), unlike the
+    # default Django username validator.
+    username = serializers.CharField(
+        max_length=150
+    )
+
+    class Meta:
+
+        model = User
+
+        fields = [
+            "username"
+        ]
+
+    def validate_username(self, value):
+
+        username = value.strip()
+
+        if not username:
+
+            raise serializers.ValidationError(
+                "Username cannot be empty."
+            )
+
+        queryset = User.objects.filter(
+            username__iexact=username
+        )
+
+        if self.instance:
+
+            queryset = queryset.exclude(
+                pk=self.instance.pk
+            )
+
+        if queryset.exists():
+
+            raise serializers.ValidationError(
+                "This username is already taken."
+            )
+
+        return username
+
+
+class ProfilePasswordSerializer(serializers.Serializer):
+
+    current_password = serializers.CharField(
+        write_only=True
+    )
+
+    new_password = serializers.CharField(
+        write_only=True,
+        min_length=6
+    )
+
+    confirm_password = serializers.CharField(
+        write_only=True
+    )
+
+    def validate_current_password(self, value):
+
+        user = self.context["request"].user
+
+        if not user.check_password(value):
+
+            raise serializers.ValidationError(
+                "Current password is incorrect."
+            )
+
+        return value
+
+    def validate(self, data):
+
+        if data["new_password"] != data["confirm_password"]:
+
+            raise serializers.ValidationError(
+                "New passwords do not match."
+            )
+
+        if data["current_password"] == data["new_password"]:
+
+            raise serializers.ValidationError(
+                "The new password must be different from the current one."
+            )
+
+        return data
+
+    def save(self):
+
+        user = self.context["request"].user
+
+        user.set_password(
+            self.validated_data["new_password"]
+        )
+
+        user.save(
+            update_fields=["password"]
+        )
+
+        return user
+
+
 class ForgotPasswordSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
 
     def validate_email(self, value):
 
-        if not Utilisateur.objects.filter(email=value).exists():
+        if not User.objects.filter(email=value).exists():
 
             raise serializers.ValidationError(
                 "No user with this email exists."

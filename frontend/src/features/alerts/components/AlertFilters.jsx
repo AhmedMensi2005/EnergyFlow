@@ -1,14 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import "../Alerts.css";
 
-/* ---------------------------------------------------------
-   CustomSelect
-   Pill-shaped trigger + dropdown panel with a gradient
-   highlight on the selected option (matches the reference
-   screenshot). Drop-in replacement for a native <select>:
-   pass `options` as [{ value, label }] and it fires
-   onChange(value) just like a native select would.
---------------------------------------------------------- */
 const CustomSelect = ({ id, label, value, options, onChange }) => {
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef(null);
@@ -34,7 +26,6 @@ const CustomSelect = ({ id, label, value, options, onChange }) => {
             )}
 
             <div className="custom-select">
-                {/* Trigger */}
                 <button
                     id={id}
                     type="button"
@@ -47,7 +38,6 @@ const CustomSelect = ({ id, label, value, options, onChange }) => {
                     </span>
                 </button>
 
-                {/* Dropdown panel */}
                 {open && (
                     <div className="custom-select-panel">
                         {options.map((opt) => {
@@ -75,10 +65,6 @@ const CustomSelect = ({ id, label, value, options, onChange }) => {
     );
 };
 
-/* ---------------------------------------------------------
-   AlertFilters — same props/behavior as before, now using
-   CustomSelect for Severity and Sort.
---------------------------------------------------------- */
 const AlertFilters = ({
     severity,
     search,
@@ -90,26 +76,10 @@ const AlertFilters = ({
 }) => {
     return (
         <div className="alert-filters">
-
-            {/* SEVERITY */}
-            <CustomSelect
-                id="severity-filter"
-                label="Severity"
-                value={severity}
-                onChange={onSeverityChange}
-                options={[
-                    { value: "all", label: "All severities" },
-                    { value: "critical", label: "Critical" },
-                    { value: "high", label: "High" },
-                    { value: "medium", label: "Medium" },
-                    { value: "low", label: "Low" },
-                ]}
-            />
+            
 
             {/* SEARCH */}
             <div className="filter-group filter-search">
-                <label htmlFor="alert-search">Search</label>
-
                 <div className="search-wrapper">
                     <span className="search-icon">⌕</span>
                     <input
@@ -122,10 +92,23 @@ const AlertFilters = ({
                 </div>
             </div>
 
+            {/* SEVERITY */}
+            <CustomSelect
+                id="severity-filter"
+                value={severity}
+                onChange={onSeverityChange}
+                options={[
+                    { value: "all", label: "All severities" },
+                    { value: "critical", label: "Critical" },
+                    { value: "high", label: "High" },
+                    { value: "medium", label: "Medium" },
+                    { value: "low", label: "Low" },
+                ]}
+            />
+
             {/* SORT */}
             <CustomSelect
                 id="alert-sort"
-                label="Sort by"
                 value={sortBy}
                 onChange={onSortChange}
                 options={[
@@ -135,7 +118,7 @@ const AlertFilters = ({
                 ]}
             />
 
-            {/* CLEAR */}
+            {/* CLEAR — now the leftmost element */}
             <button
                 type="button"
                 className="clear-filters-btn"
@@ -143,7 +126,6 @@ const AlertFilters = ({
             >
                 Clear filters
             </button>
-
         </div>
     );
 };

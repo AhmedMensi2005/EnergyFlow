@@ -8,14 +8,16 @@ from .views import (
     AlertRuleDetailView,
     AlertHeatmapView,
     UnsolvedAlertsAPIView,
+    NotificationListView,
+    NotificationReadView,
 )
 
 
 urlpatterns = [
 
-    # ============================================================
+    # ========================================================
     # ALERTS
-    # ============================================================
+    # ========================================================
 
     path(
         "",
@@ -47,10 +49,25 @@ urlpatterns = [
         name="alert-update"
     ),
 
+    # ========================================================
+    # NOTIFICATIONS
+    # ========================================================
 
-    # ============================================================
+    path(
+        "notifications/",
+        NotificationListView.as_view(),
+        name="notification-list"
+    ),
+
+    path(
+        "notifications/<int:pk>/read/",
+        NotificationReadView.as_view(),
+        name="notification-read"
+    ),
+
+    # ========================================================
     # ALERT RULES
-    # ============================================================
+    # ========================================================
 
     path(
         "rules/",

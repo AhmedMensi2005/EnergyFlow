@@ -1,20 +1,35 @@
 import { useState, useEffect } from "react";
-import { FiCalendar, FiChevronDown } from "react-icons/fi";
 
 import { getConsumptionAnalytics } from "../../../services/analytics.js";
 import ConsumptionChart from "../components/chart.jsx";
 
 import "./style.css";
 
+const METRIC_TITLES = {
+    energy: {
+        title: "Total Energy Consumption",
+        subtitle: "Energy consumption over time",
+    },
+    power: {
+        title: "Total Power Consumption",
+        subtitle: "Power consumption over time",
+    },
+    price: {
+        title: "Total Cost",
+        subtitle: "Electricity cost over time (STEG tariff)",
+    },
+};
+
 function ConsumptionSection({period, metric}) {
 
-    const [open, setOpen] = useState(false);
     const [data, setData] = useState([]);
+    const [unit, setUnit] = useState("kWh");
 
     const loadConsumption = async () => {
         try {
             const response = await getConsumptionAnalytics(period,metric);
             setData(response.data || []);
+            setUnit(response.unit || "kWh");
         } catch (error) {
             console.error("Error loading consumption analytics:",error);
         } 
@@ -24,6 +39,8 @@ function ConsumptionSection({period, metric}) {
         loadConsumption();
     }, [period, metric]);
 
+    const copy = METRIC_TITLES[metric] || METRIC_TITLES.energy;
+
     return (
         <section className="consumption-section">
 
@@ -32,14 +49,15 @@ function ConsumptionSection({period, metric}) {
                 <div className="consumption-title">
 
                     <h2>
-                        Total {metric.charAt(0).toUpperCase() + metric.slice(1)} Consumption
+                        {copy.title}
                     </h2>
 
                     <p>
-                        {metric.charAt(0).toUpperCase() + metric.slice(1)} consumption over time
+                        {copy.subtitle}
                     </p>
 
                 </div>
+
             </div>
 
             <div className="consumption-chart">
@@ -47,6 +65,7 @@ function ConsumptionSection({period, metric}) {
                 <ConsumptionChart
                     data={data}
                     metric={metric}
+                    unit={unit}
                 />
 
             </div>

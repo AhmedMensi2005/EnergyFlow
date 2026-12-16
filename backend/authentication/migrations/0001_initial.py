@@ -4,7 +4,6 @@ import django.contrib.auth.models
 import django.contrib.auth.validators
 import django.db.models.deletion
 import django.utils.timezone
-from django.conf import settings
 from django.db import migrations, models
 
 
@@ -50,7 +49,7 @@ class Migration(migrations.Migration):
                 ('date_ajout', models.DateTimeField(auto_now_add=True)),
                 ('date_suppression', models.DateTimeField(blank=True, null=True)),
                 ('derniere_connexion', models.DateTimeField(blank=True, null=True)),
-                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='admin', to=settings.AUTH_USER_MODEL)),
+                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='admin', to='authentication.Utilisateur')),
             ],
         ),
         migrations.CreateModel(
@@ -60,14 +59,14 @@ class Migration(migrations.Migration):
                 ('date_ajout', models.DateTimeField(auto_now_add=True)),
                 ('date_suppression', models.DateTimeField(blank=True, null=True)),
                 ('derniere_connexion', models.DateTimeField(blank=True, null=True)),
-                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='operateur', to=settings.AUTH_USER_MODEL)),
+                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='operateur', to='authentication.Utilisateur')),
             ],
         ),
         migrations.CreateModel(
             name='SuperAdmin',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='superadmin', to=settings.AUTH_USER_MODEL)),
+                ('utilisateur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='superadmin', to='authentication.Utilisateur')),
             ],
         ),
     ]

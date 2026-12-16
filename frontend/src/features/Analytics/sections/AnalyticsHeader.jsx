@@ -1,22 +1,19 @@
 import AnalyticsFilters from "../components/chartFilter";
 import "./style.css";
+import { FiDownload } from "react-icons/fi";
 
 function AnalyticsHeader({
     period,
     setPeriod,
     metric,
     setMetric,
+    onExport,
 }) {
 
     return (
         <div className="analytics-header">
 
-            <div className="analytics-header-info">
-                <p>
-                    OverView KPIs and charts showing data statistics
-                </p>
-
-            </div>
+            
 
             <div className="analytics-header-filters">
 
@@ -28,6 +25,11 @@ function AnalyticsHeader({
                 />
 
             </div>
+
+            <button className="export-btn" onClick={onExport}>
+                <FiDownload />
+                Export Data
+            </button>
 
         </div>
     );

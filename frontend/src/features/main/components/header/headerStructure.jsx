@@ -1,91 +1,440 @@
+import { useEffect, useRef, useState } from "react";
+
+import {
+    FiSettings,
+    FiBell,
+    FiLink2,
+    FiUser,
+} from "react-icons/fi";
+
+import NotificationDropdown from "./NotificationDropdown";
+
+import { getNotifications, markNotificationAsRead, } from "../../../../services/alertService";
+
 import "./styleHeader.css";
 
-import settingsIcon from "../../../../assets/settings.svg";
-import bellIcon from "../../../../assets/bell.svg";
 
 export default function HeaderStructure({
-  title = "Dashboard",
-  username = "John Doe",
-  role = "Admin",
-  avatar = "?",
+    title = "Dashboard",
+    activePage,
+    setActivePage,
+    avatar = "?",
+    user = null,
 }) {
 
-  return (
+    const [notifications, setNotifications] =
+        useState([]);
 
-    <header className="main-header">
+    const [unreadCount, setUnreadCount] =
+        useState(0);
 
-      <div className="header-container">
+    const [showNotifications, setShowNotifications] =
+        useState(false);
 
+    const [showProfileMenu, setShowProfileMenu] =
+        useState(false);
 
-        <div className="header-left">
-
-          <div className="menu-title-box">
-
-            <h1>
-              {title}
-            </h1>
-
-          </div>
-
-        </div>
+    const profileMenuRef = useRef(null);
 
 
+    /* =====================================================
+       LOAD NOTIFICATIONS
+    ===================================================== */
 
-        <div className="header-menu">
+    const loadNotifications = async () => {
 
+        try {
 
-          <div className="menu-icons">
+            const response =
+                await getNotifications();
 
-            <button
-              className="menu-icon-btn"
-              title="Settings"
-            >
+            setNotifications(
+                response.notifications || []
+            );
 
-              <img
-                src={settingsIcon}
-                alt="Settings"
-              />
+            setUnreadCount(
+                response.unread_count || 0
+            );
 
-            </button>
+        } catch (error) {
 
+            console.error(
+                "Error loading notifications:",
+                error
+            );
 
-            <button
-              className="menu-icon-btn"
-              title="Notifications"
-            >
-
-              <img
-                src={bellIcon}
-                alt="Notifications"
-              />
-
-            </button>
-
-          </div>
+        }
+    };
 
 
+    /* =====================================================
+       INITIAL LOAD
+    ===================================================== */
+
+    useEffect(() => {
+
+        loadNotifications();
+
+    }, []);
 
 
-          <div className="menu-user-section">
+    /* =====================================================
+       AUTOMATIC REFRESH
+    ===================================================== */
+
+    useEffect(() => {
+
+        const interval = setInterval(
+            () => {
+                loadNotifications();
+            },
+            30000
+        );
+
+        return () => {
+            clearInterval(interval);
+        };
+
+    }, []);
 
 
-            <div className="menu-user-avatar">
 
-              {avatar}
+    /* =====================================================
+       PROFILE MENU — CLOSE ON OUTSIDE CLICK / ESCAPE
+    ===================================================== */
+
+    useEffect(() => {
+
+        if (!showProfileMenu) {
+            return;
+        }
+
+        const handleOutsideClick = (event) => {
+
+            if (
+                profileMenuRef.current &&
+                !profileMenuRef.current.contains(event.target)
+            ) {
+                setShowProfileMenu(false);
+            }
+
+        };
+
+        const handleEscape = (event) => {
+
+            if (event.key === "Escape") {
+                setShowProfileMenu(false);
+            }
+
+        };
+
+        document.addEventListener("mousedown", handleOutsideClick);
+        document.addEventListener("keydown", handleEscape);
+
+        return () => {
+
+            document.removeEventListener("mousedown", handleOutsideClick);
+            document.removeEventListener("keydown", handleEscape);
+
+        };
+
+    }, [showProfileMenu]);
+
+
+
+    const handleToggleNotifications = async () => {
+
+        const opening = !showNotifications;
+
+        setShowNotifications(opening);
+
+        if (!opening) {
+            return;
+        }
+
+        const unread = notifications.filter(
+            (item) => !item.is_read
+        );
+
+        if (unread.length === 0) {
+            return;
+        }
+
+        try {
+
+            const updated = await Promise.all(
+                unread.map((item) =>
+                    markNotificationAsRead(item.id)
+                )
+            );
+
+            setNotifications((current) =>
+                current.map((item) => {
+                    const match = updated.find(
+                        (u) => u.id === item.id
+                    );
+                    return match || item;
+                })
+            );
+
+            setUnreadCount(0);
+
+        } catch (error) {
+
+            console.error(
+                "Error marking notifications as read:",
+                error
+            );
+
+        }
+    };
+
+
+    /* =====================================================
+       CLICK NOTIFICATION
+       Notifications are already marked read on open, so
+       this just navigates to Alerts and closes the panel.
+    ===================================================== */
+
+    const handleNotificationClick = (notification) => {
+
+        setActivePage("Alerts");
+        setShowNotifications(false);
+
+    };
+
+
+    return (
+
+        <header className="main-header">
+
+            <div className="header-container">
+
+                {/* =================================================
+                    TITLE
+                ================================================= */}
+
+                <div className="header-left">
+
+                    <div className="menu-title-box">
+
+                        <h1>
+                            {title}
+                        </h1>
+
+                    </div>
+
+                </div>
+
+
+                <div className="header-menu">
+
+                    <div className="menu-icons">
+
+                        {/* =================================================
+                            SMARTTHINGS
+                        ================================================= */}
+
+                        <button
+                            className="menu-icon-btn integration-btn"
+                            title="Integration"
+                            onClick={() => {
+
+                                window.location.assign(
+                                    `${import.meta.env.VITE_API_URL}/integrations/smartthings/login/`
+                                );
+
+                            }}
+                        >
+
+                            <FiLink2 />
+
+                            <span className="integration-dot" />
+
+                        </button>
+
+
+                        {/* =================================================
+                            SETTINGS
+                        ================================================= */}
+
+                        <button
+                            className={`menu-icon-btn ${
+                                activePage === "Settings"
+                                    ? "active"
+                                    : ""
+                            }`}
+                            title="Settings"
+                            onClick={() =>
+                                setActivePage("Settings")
+                            }
+                        >
+
+                            <FiSettings />
+
+                        </button>
+
+
+                        {/* =================================================
+                            NOTIFICATIONS
+                        ================================================= */}
+
+                        <div className="notification-wrapper">
+
+                            <button
+                                type="button"
+                                className={`menu-icon-btn notification-btn ${
+                                    showNotifications
+                                        ? "active"
+                                        : ""
+                                }`}
+                                title="Notifications"
+                                onClick={handleToggleNotifications}
+                            >
+
+                                <FiBell />
+
+                                {unreadCount > 0 && (
+
+                                    <span className="notification-red-dot">
+
+                                        {unreadCount > 9
+                                            ? "9+"
+                                            : unreadCount
+                                        }
+
+                                    </span>
+
+                                )}
+
+                            </button>
+
+
+                            {showNotifications && (
+
+                                <NotificationDropdown
+                                    notifications={
+                                        notifications
+                                    }
+                                    onClose={() =>
+                                        setShowNotifications(
+                                            false
+                                        )
+                                    }
+                                    onNotificationClick={
+                                        handleNotificationClick
+                                    }
+                                />
+
+                            )}
+
+                        </div>
+
+                    </div>
+
+
+                    {/* =================================================
+                        USER
+                    ================================================= */}
+
+                    <div
+                        className="menu-user-section profile-menu-wrapper"
+                        ref={profileMenuRef}
+                    >
+
+                        <button
+                            type="button"
+                            className={`menu-user-avatar-btn ${
+                                showProfileMenu ||
+                                activePage === "Profile"
+                                    ? "active"
+                                    : ""
+                            }`}
+                            title="My profile"
+                            aria-label="Open profile menu"
+                            aria-haspopup="menu"
+                            aria-expanded={showProfileMenu}
+                            onClick={() =>
+                                setShowProfileMenu(
+                                    (current) => !current
+                                )
+                            }
+                        >
+
+                            <span className="menu-user-avatar">
+                                {avatar}
+                            </span>
+
+                        </button>
+
+
+                        {showProfileMenu && (
+
+                            <div
+                                className="profile-dropdown"
+                                role="menu"
+                            >
+
+                                <div className="profile-dropdown-header">
+
+                                    <span className="profile-dropdown-avatar">
+                                        {avatar}
+                                    </span>
+
+                                    <div className="profile-dropdown-identity">
+
+                                        <strong>
+                                            {user?.username || "Unknown"}
+                                        </strong>
+
+                                        <span>
+                                            {user?.email || ""}
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+
+                                {user?.role && (
+
+                                    <span
+                                        className={`profile-dropdown-role ${user.role.toLowerCase()}`}
+                                    >
+                                        {user.role.replace(/_/g, " ")}
+                                    </span>
+
+                                )}
+
+
+                                <button
+                                    type="button"
+                                    className="profile-dropdown-item"
+                                    role="menuitem"
+                                    onClick={() => {
+
+                                        setShowProfileMenu(false);
+                                        setActivePage("Profile");
+
+                                    }}
+                                >
+
+                                    <FiUser />
+
+                                    My profile
+
+                                </button>
+
+                            </div>
+
+                        )}
+
+                    </div>
+
+                </div>
 
             </div>
 
-          </div>
-
-
-        </div>
-
-
-      </div>
-
-
-    </header>
-
-  );
-
+        </header>
+    );
 }

@@ -8,12 +8,10 @@ import AirConditionerIcon from "../../../../assets/AirConditioner.svg";
 import OperatorsIcon from "../../../../assets/Operators.svg";
 import AlertsIcon from "../../../../assets/Alerts.svg";
 
-import { FiDownload } from "react-icons/fi";
 
 export default function SidebarNav({
     activePage,
     setActivePage,
-    onExport,
 }) {
     return (
         <div className="sidebar-nav">
@@ -82,12 +80,6 @@ export default function SidebarNav({
                 onClick={setActivePage}
                 icon={<img src={AlertsIcon} alt="alerts" />}
             />
-
-            <button className="export-btn" onClick={onExport}>
-                <FiDownload />
-                Export Data
-            </button>
-
 
         </div>
     );

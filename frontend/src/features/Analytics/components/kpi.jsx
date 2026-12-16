@@ -5,6 +5,7 @@ import {
     FiPieChart,
     FiRadio,
     FiTrendingUp,
+    FiCreditCard,
 } from "react-icons/fi";
 
 import "./style.css";
@@ -16,6 +17,7 @@ const icons = {
     average: FiPieChart,
     active: FiRadio,
     power: FiTrendingUp,
+    cost: FiCreditCard,
 };
 
 function AnalyticsKPI({type,title,value,unit,subtitle,}) {

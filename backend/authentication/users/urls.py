@@ -2,11 +2,14 @@ from django.urls import path
 
 from .views import (
     CreateAdminView,
-    CreateOperateurView,
+    CreateOperatorView,
     UserListView,
     UserDetailView,
     UserUpdateView,
     ChangePasswordView,
+    ProfileView,
+    ProfileUpdateView,
+    ProfilePasswordView,
     ForgotPasswordView,
     ResetPasswordView,
     InviteUserView,
@@ -14,7 +17,7 @@ from .views import (
     InvitationListView
 )
 from .views import DeleteAdminView
-from .views import DeleteOperateurView
+from .views import DeleteOperatorView
 urlpatterns = [
 
     path(
@@ -30,9 +33,27 @@ urlpatterns = [
     ),
 
     path(
-        "create-operateur/",
-        CreateOperateurView.as_view(),
-        name="create-operateur",
+        "create-operator/",
+        CreateOperatorView.as_view(),
+        name="create-operator",
+    ),
+
+    path(
+        "profile/",
+        ProfileView.as_view(),
+        name="profile",
+    ),
+
+    path(
+        "profile/update/",
+        ProfileUpdateView.as_view(),
+        name="profile-update",
+    ),
+
+    path(
+        "profile/password/",
+        ProfilePasswordView.as_view(),
+        name="profile-password",
     ),
 
     path(
@@ -52,7 +73,7 @@ urlpatterns = [
 
     path(
         "operator/<int:pk>/delete/",
-        DeleteOperateurView.as_view()
+        DeleteOperatorView.as_view()
     ),
 
     path(

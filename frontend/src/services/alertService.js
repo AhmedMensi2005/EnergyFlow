@@ -83,3 +83,24 @@ export const getUnsolvedAlerts = async (month) => {
 
     return response.data;
 };
+
+
+/*notif*/
+export const getNotifications = async () => {
+    const response = await api.get(
+        `alerts/notifications/`
+    );
+    return response.data;
+};
+
+
+export const markNotificationAsRead = async (
+    id
+) => {
+
+    const response = await api.patch(
+        `/alerts/notifications/${id}/read/`
+    );
+
+    return response.data;
+};

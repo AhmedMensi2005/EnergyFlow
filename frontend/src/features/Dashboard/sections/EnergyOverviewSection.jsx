@@ -3,8 +3,15 @@ import EnergyOverviewChart from "../components/EnergyOverviewChart";
 
 import "./style.css";
 
+const METRIC_LABELS = {
+    energy: "Energy Overview",
+    power: "Power Overview",
+    price: "Cost Overview",
+};
+
 function EnergyOverviewSection() {
     const [metric, setMetric] = useState("energy");
+    const [totalCost, setTotalCost] = useState(0);
 
     return (
         <section className="energy-overview">
@@ -12,7 +19,13 @@ function EnergyOverviewSection() {
             <div className="section-header">
 
                 <div>
-                    <h2>{metric.charAt(0).toUpperCase() + metric.slice(1)} Overview</h2>
+                    <h2>{METRIC_LABELS[metric]}</h2>
+
+                    {metric === "price" && (
+                        <p>
+                            Total cost: {Number(totalCost).toFixed(2)} DT
+                        </p>
+                    )}
                 </div>
 
                 <div className="metric-navigation">
@@ -37,6 +50,16 @@ function EnergyOverviewSection() {
                         Power
                     </button>
 
+                    <button
+                        type="button"
+                        className={`metric-option ${
+                            metric === "price" ? "active" : ""
+                        }`}
+                        onClick={() => setMetric("price")}
+                    >
+                        Price
+                    </button>
+
                 </div>
 
             </div>
@@ -45,6 +68,7 @@ function EnergyOverviewSection() {
 
                 <EnergyOverviewChart
                     metric={metric}
+                    onTotal={setTotalCost}
                 />
 
             </div>

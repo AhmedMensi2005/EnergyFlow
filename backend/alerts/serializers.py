@@ -40,7 +40,6 @@ class AlertRuleSerializer(serializers.ModelSerializer):
             "room_name",
         ]
 
-
 class AlertSerializer(serializers.ModelSerializer):
 
     device_name = serializers.CharField(
@@ -76,6 +75,8 @@ class AlertSerializer(serializers.ModelSerializer):
             "created_at",
             "acknowledged_at",
             "resolved_at",
+            "is_read",
+            "read_at",
         ]
         read_only_fields = [
             "id",
@@ -85,4 +86,5 @@ class AlertSerializer(serializers.ModelSerializer):
             "created_at",
             "acknowledged_at",
             "resolved_at",
+            "read_at",
         ]

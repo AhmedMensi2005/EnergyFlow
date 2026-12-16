@@ -15,7 +15,6 @@ from django.utils.http import urlsafe_base64_decode
 from django.utils.encoding import force_bytes
 from datetime import timedelta
 from django.utils import timezone
-from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.password_validation import validate_password
 from rest_framework.views import APIView
@@ -26,9 +25,10 @@ from rest_framework.permissions import (
 )
 
 from authentication.models import (
-    Utilisateur,
+    User,
     Admin,
-    Operateur,
+    Operator,
+    SuperAdmin,
     Invitation
 )
 
@@ -39,16 +39,15 @@ from authentication.core.permissions import (
 
 from .serializers import (
     AdminCreateSerializer,
-    OperateurCreateSerializer,
-    UtilisateurSerializer,
+    OperatorCreateSerializer,
+    UserSerializer,
     PasswordUpdateSerializer,
+    ProfileUpdateSerializer,
+    ProfilePasswordSerializer,
     ForgotPasswordSerializer,
     ResetPasswordSerializer,
     InviteUserSerializer
 )
-
-
-User = get_user_model()
 
 
 class CreateAdminView(APIView):
@@ -78,7 +77,7 @@ class CreateAdminView(APIView):
         )
 
 
-class CreateOperateurView(APIView):
+class CreateOperatorView(APIView):
 
     permission_classes = [
         IsAuthenticated,
@@ -87,7 +86,7 @@ class CreateOperateurView(APIView):
 
     def post(self, request):
 
-        serializer = OperateurCreateSerializer(
+        serializer = OperatorCreateSerializer(
             data=request.data
         )
 
@@ -114,9 +113,9 @@ class UserListView(APIView):
 
     def get(self, request):
 
-        users = Utilisateur.objects.all().order_by("id")
+        users = User.objects.all().order_by("id")
 
-        serializer = UtilisateurSerializer(
+        serializer = UserSerializer(
             users,
             many=True
         )
@@ -137,11 +136,11 @@ class UserDetailView(APIView):
 
         try:
 
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 pk=pk
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
 
             return Response(
                 {
@@ -150,7 +149,7 @@ class UserDetailView(APIView):
                 status=404
             )
 
-        serializer = UtilisateurSerializer(
+        serializer = UserSerializer(
             user
         )
 
@@ -174,11 +173,11 @@ class UserUpdateView(APIView):
 
         try:
 
-            user_to_edit = Utilisateur.objects.get(
+            user_to_edit = User.objects.get(
                 id=pk
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
 
             return Response(
                 {
@@ -191,12 +190,12 @@ class UserUpdateView(APIView):
         # check target role
 
         target_is_admin = Admin.objects.filter(
-            utilisateur=user_to_edit
+            user=user_to_edit
         ).exists()
 
 
-        target_is_operator = Operateur.objects.filter(
-            utilisateur=user_to_edit
+        target_is_operator = Operator.objects.filter(
+            user=user_to_edit
         ).exists()
 
 
@@ -204,12 +203,12 @@ class UserUpdateView(APIView):
         # ADMIN restrictions
 
         current_is_admin = Admin.objects.filter(
-            utilisateur=current_user
+            user=current_user
         ).exists()
 
 
         current_is_super = SuperAdmin.objects.filter(
-            utilisateur=current_user
+            user=current_user
         ).exists()
 
 
@@ -261,11 +260,11 @@ class ChangePasswordView(APIView):
 
         try:
 
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 pk=pk
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
 
             return Response(
                 {
@@ -294,7 +293,75 @@ class ChangePasswordView(APIView):
         )
 
 
-class DeleteOperateurView(APIView):
+class ProfileView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def get(self, request):
+
+        serializer = UserSerializer(
+            request.user
+        )
+
+        return Response(
+            serializer.data
+        )
+
+
+class ProfileUpdateView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def put(self, request):
+
+        serializer = ProfileUpdateSerializer(
+            request.user,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        serializer.save()
+
+        return Response(
+            UserSerializer(request.user).data
+        )
+
+
+class ProfilePasswordView(APIView):
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    def post(self, request):
+
+        serializer = ProfilePasswordSerializer(
+            data=request.data,
+            context={"request": request}
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        serializer.save()
+
+        return Response(
+            {
+                "message": "Password updated successfully."
+            }
+        )
+
+
+class DeleteOperatorView(APIView):
 
     permission_classes = [
         IsAuthenticated,
@@ -305,11 +372,11 @@ class DeleteOperateurView(APIView):
 
         try:
 
-            operator = Operateur.objects.get(
-                utilisateur_id=pk
+            operator = Operator.objects.get(
+                user_id=pk
             )
 
-        except Operateur.DoesNotExist:
+        except Operator.DoesNotExist:
 
             return Response(
                 {
@@ -322,7 +389,7 @@ class DeleteOperateurView(APIView):
 
         operator.save()
 
-        operator.utilisateur.delete()
+        operator.user.delete()
 
         return Response(
             {
@@ -343,7 +410,7 @@ class DeleteAdminView(APIView):
         try:
 
             admin = Admin.objects.get(
-                utilisateur_id=pk
+                user_id=pk
             )
 
         except Admin.DoesNotExist:
@@ -355,7 +422,7 @@ class DeleteAdminView(APIView):
                 status=404
             )
 
-        admin.utilisateur.delete()
+        admin.user.delete()
 
         return Response(
             {
@@ -380,7 +447,7 @@ class ForgotPasswordView(APIView):
             raise_exception=True
         )
 
-        user = Utilisateur.objects.get(
+        user = User.objects.get(
             email=serializer.validated_data["email"]
         )
 
@@ -420,11 +487,11 @@ class ResetPasswordView(APIView):
 
         try:
 
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 pk=uid
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
 
             return Response(
                 {
@@ -479,7 +546,7 @@ class InviteUserView(APIView):
         role = serializer.validated_data["role"]
 
         # Check existing user
-        if Utilisateur.objects.filter(
+        if User.objects.filter(
             email=email
         ).exists():
 
@@ -640,7 +707,7 @@ class CreateAccountView(APIView):
 
         # Check username
 
-        if Utilisateur.objects.filter(
+        if User.objects.filter(
             username=username
         ).exists():
 
@@ -653,7 +720,7 @@ class CreateAccountView(APIView):
 
         # Create user
 
-        user = Utilisateur.objects.create(
+        user = User.objects.create(
             username=username,
             email=invitation.email
         )
@@ -667,13 +734,13 @@ class CreateAccountView(APIView):
         if invitation.role == "ADMIN":
 
             Admin.objects.create(
-                utilisateur=user
+                user=user
             )
 
         elif invitation.role == "OPERATEUR":
 
-            Operateur.objects.create(
-                utilisateur=user
+            Operator.objects.create(
+                user=user
             )
 
         # Accept invitation
