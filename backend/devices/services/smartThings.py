@@ -54,6 +54,41 @@ class SmartThingsClient:
             "Content-Type": "application/json",
         }
 
+    
+    def send_commands(self, device_id, commands):
+        """
+        Send one or multiple commands to a SmartThings device.
+        device_id is the EXTERNAL SmartThings device ID.
+        """
+        response = requests.post(
+            f"{BASE_URL}/devices/{device_id}/commands",
+            headers=self.headers,
+            json={"commands": commands},
+            timeout=15,
+        )
+        response.raise_for_status()
+
+        return response.json() if response.content else {
+            "status": "accepted"
+        }
+
+    def update_device(self, device_id, data):
+        """
+        Update SmartThings device metadata, such as its label.
+        """
+        response = requests.put(
+            f"{BASE_URL}/devices/{device_id}",
+            headers=self.headers,
+            json=data,
+            timeout=15,
+        )
+        response.raise_for_status()
+
+        return response.json() if response.content else {
+            "status": "updated"
+        }
+
+
     def get_devices(self):
         response = requests.get(f"{BASE_URL}/devices", headers=self.headers)
         response.raise_for_status()

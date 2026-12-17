@@ -10,5 +10,6 @@ urlpatterns = [
     path("api/",include("analytics.urls")),
     path("api/integrations/", include("integrations.urls")),
     path("api/alerts/", include("alerts.urls")),
+     path("api/smartthings/control/",include("controller.urls"),),
 ]
 
