@@ -192,6 +192,7 @@ class MeasurmentDetailAPIView(APIView):
         serializer = MeasurementSerializer(measurement)
         return Response(serializer.data)
 
+
 class DeviceMeasurementsAPIView(APIView):
 
     def get(self, request, id):
@@ -206,13 +207,33 @@ class DeviceMeasurementsAPIView(APIView):
             measurements = measurements.filter(timestamp__lte=parse_datetime(end))
         serializer = MeasurementSerializer(measurements, many=True)
         return Response(serializer.data)
-    
 
+    
 class LatestDeviceMeasurementAPIView(APIView):
+
     def get(self, request, id):
-        measurements = Measurement.objects.filter(device_id=id).first
-        serializer = MeasurementSerializer(measurements)
+        measurement = get_object_or_404(
+            Measurement.objects.filter(device_id=id).order_by("-timestamp")
+        )
+        serializer = MeasurementSerializer(measurement)
         return Response(serializer.data)
+
+    def put(self, request, id):
+        measurement = get_object_or_404(
+            Measurement.objects.filter(device_id=id).order_by("-timestamp")
+        )
+
+        serializer = MeasurementSerializer(
+            measurement,
+            data=request.data,
+            partial=True
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 class ChartDeviceMeasurementAPIView(APIView):
 
@@ -357,6 +378,7 @@ class ImportDevicesAPIView(APIView):
             "success": True,
             "message": "Import completed."
         })
+
 class OnDevicesAPIView(APIView):
 
     def get(self, request):

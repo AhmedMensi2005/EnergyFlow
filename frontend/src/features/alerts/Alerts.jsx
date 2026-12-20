@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
     getAlerts,
+    updateAlertStatus,
 } from "../../services/alertService";
 
 import AlertCard from "./components/AlertCard";
@@ -24,30 +25,41 @@ const Alerts = () => {
     const [sortBy, setSortBy] = useState("newest");
 
 
-    const loadAlerts = async () => {
-        try {
-            setLoading(true);
-
-            const data = await getAlerts();
-
-            const alertData = Array.isArray(data)
-                ? data
-                : Array.isArray(data?.results)
-                    ? data.results
-                    : [];
-
-            setAlerts(alertData);
-
-        } catch (error) {
-            console.error("Error loading alerts:", error);
-            setAlerts([]);
-        } finally {
-            setLoading(false);
-        }
-    };
-
     useEffect(() => {
+        let cancelled = false;
+
+        async function loadAlerts() {
+            try {
+                const data = await getAlerts();
+
+                const alertData = Array.isArray(data)
+                    ? data
+                    : Array.isArray(data?.results)
+                        ? data.results
+                        : [];
+
+                if (!cancelled) {
+                    setAlerts(alertData);
+                }
+
+            } catch (error) {
+                console.error("Error loading alerts:", error);
+
+                if (!cancelled) {
+                    setAlerts([]);
+                }
+            } finally {
+                if (!cancelled) {
+                    setLoading(false);
+                }
+            }
+        }
+
         loadAlerts();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     const alertCounts = useMemo(() => {
@@ -104,10 +116,6 @@ const Alerts = () => {
 
     }, [alerts, statusFilter, severityFilter, search, sortBy]);
 
-    const handleViewDetails = (alert) => {
-        setSelectedAlert(alert);
-    };
-
     const handleCloseDetails = () => {
         setSelectedAlert(null);
     };
@@ -119,11 +127,44 @@ const Alerts = () => {
 
         setAlerts((currentAlerts) =>
             currentAlerts.map((alert) =>
-                alert.id === updatedAlert.id ? updatedAlert : alert
+                alert.id === updatedAlert.id
+                    ? { ...alert, ...updatedAlert }
+                    : alert
             )
         );
 
-        setSelectedAlert(updatedAlert);
+        setSelectedAlert((currentAlert) =>
+            currentAlert && currentAlert.id === updatedAlert.id
+                ? { ...currentAlert, ...updatedAlert }
+                : currentAlert
+        );
+    };
+
+    const handleViewDetails = async (alert) => {
+        if (!alert) {
+            return;
+        }
+
+        setSelectedAlert(alert);
+
+        // Opening a new alert automatically acknowledges it.
+        if (alert.status !== "new") {
+            return;
+        }
+
+        try {
+            const updatedAlert = await updateAlertStatus(
+                alert.id,
+                "acknowledged"
+            );
+
+            handleAlertUpdated({
+                ...alert,
+                ...updatedAlert,
+            });
+        } catch (error) {
+            console.error("Error acknowledging alert:", error);
+        }
     };
 
     return (
@@ -171,7 +212,7 @@ const Alerts = () => {
                             <AlertCard
                                 key={alert.id}
                                 alert={alert}
-                                onViewDetails={handleViewDetails}
+                                onView={handleViewDetails}
                             />
                         ))}
                     </div>

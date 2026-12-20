@@ -8,6 +8,7 @@ urlpatterns = [
 
     # Rename
     path("device/<int:device_id>/name/",views.change_device_name,name="control-device-name",),
+    path("device/<int:device_id>/label/",views.change_device_label,name="control-device-label"),
 
     # Power
     path("device/<int:device_id>/power/",views.control_power,name="control-device-power",),
@@ -23,4 +24,6 @@ urlpatterns = [
 
     # Swing / oscillation
     path("device/<int:device_id>/fan-oscillation-mode/",views.control_fan_oscillation,name="control-device-fan-oscillation",),
+    
+    
 ]

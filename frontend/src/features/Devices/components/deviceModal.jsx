@@ -5,87 +5,135 @@ import "./style.css";
 
 import { updateDevice } from "../../../services/devices";
 import { getRooms } from "../../../services/rooms";
+import { updateSmartThingsDevice } from "../../../services/deviceControls";
+
+function getRoomId(room) {
+    if (room === null || room === undefined) return null;
+
+    return typeof room === "object" ? room.id ?? null : room;
+}
+
+function getErrorMessage(error) {
+    const data = error?.response?.data;
+
+    if (typeof data === "string" && data) return data;
+    if (data?.error) return data.error;
+    if (data?.detail) return data.detail;
+
+    if (data && typeof data === "object") {
+        const validationErrors = Object.values(data)
+            .flat()
+            .filter((value) => typeof value === "string" && value);
+
+        if (validationErrors.length) return validationErrors[0];
+    }
+
+    return error?.message || "Failed to update device.";
+}
 
 function DeviceFormModal({ device, onClose, onSaved }) {
-
-    const [name, setName] = useState("");
-    const [label, setLabel] = useState("");
+    const [name, setName] = useState(device?.name || "");
+    const [label, setLabel] = useState(device?.label || "");
 
     const [rooms, setRooms] = useState([]);
-    const [selectedRoom, setSelectedRoom] = useState(null);
-
+    const [roomsLoading, setRoomsLoading] = useState(true);
+    const [selectedRoom, setSelectedRoom] = useState(
+        getRoomId(device?.room)
+    );
     const [roomOpen, setRoomOpen] = useState(false);
 
-    async function loadRooms() {
-        try {
-            const response = await getRooms();
-            setRooms(response);
-        } catch (error) {
-            console.error("Error loading rooms:", error);
-        }
-    }
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
 
     useEffect(() => {
-        if (device) {
-            setName(device.name || "");
-            setLabel(device.label || "");
-            setSelectedRoom(device.room ? device.room : null);
+        let cancelled = false;
+
+        async function loadRooms() {
+            try {
+                setRoomsLoading(true);
+                const response = await getRooms();
+
+                if (!cancelled) setRooms(response);
+            } catch (loadError) {
+                console.error("Error loading rooms:", loadError);
+            } finally {
+                if (!cancelled) setRoomsLoading(false);
+            }
         }
-    }, [device]);
 
-
-    useEffect(() => {
         loadRooms();
+
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
-    let selectedRoomObject = null;
-    if(selectedRoom){
-        selectedRoomObject = rooms.find(room => room.id == selectedRoom);
-    }
-    
+    const selectedRoomObject =
+        selectedRoom !== null
+            ? rooms.find(
+                (room) => String(room.id) === String(selectedRoom)
+            )
+            : null;
+
     async function handleSubmit(e) {
         e.preventDefault();
-        try {
-            await updateDevice(device.id, {
-                room: selectedRoom ? selectedRoom : null,
-                category: device.category,
-                name,
-                label,
-                external_id: device.external_id,
-                manufacturer: device.manufacturer,
-                model_number: device.model_number,
-                serial_number: device.serial_number,
-                status: device.status,
-                installed_at: device.installed_at,
-                metadata: device.metadata,
-                last_seen_at: device.last_seen_at,
-                last_operating_state: device.last_operating_state,
 
+        if (saving) return;
+
+        const trimmedName = name.trim();
+        const trimmedLabel = label.trim();
+
+        if (!trimmedName) {
+            setError("Device name cannot be empty.");
+            return;
+        }
+
+        try {
+            setSaving(true);
+            setError("");
+
+            // Only push the name to SmartThings when it actually changed.
+            if (trimmedName !== (device.name || "")) {
+                await updateSmartThingsDevice(device.id, trimmedName);
+            }
+
+            // The device endpoint accepts partial updates: send editable fields only.
+            await updateDevice(device.id, {
+                room: selectedRoom ?? null,
+                name: trimmedName,
+                label: trimmedLabel,
             });
-            
-            onSaved();
+
+            await onSaved();
             onClose();
-        } catch (error) {
-            console.error(error);
+        } catch (submitError) {
+            console.error("Error updating device:", submitError);
+            setError(getErrorMessage(submitError));
+        } finally {
+            setSaving(false);
         }
     }
-
 
     return (
         <div className="modal-overlay">
             <div className="modal">
                 <h2>Edit Device</h2>
+
                 <form onSubmit={handleSubmit}>
                     <input
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Device name"
+                        required
                     />
+
                     <input
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
                         placeholder="Label"
+                        required
                     />
+
                     {/* ROOM SELECTOR */}
                     <div className="room-select-container">
                         <button
@@ -94,8 +142,11 @@ function DeviceFormModal({ device, onClose, onSaved }) {
                             onClick={() => setRoomOpen(!roomOpen)}
                         >
                             <span>
-                                {selectedRoomObject ? selectedRoomObject.name : "Select a room"}
+                                {selectedRoomObject
+                                    ? selectedRoomObject.name
+                                    : "No room"}
                             </span>
+
                             <FiChevronDown
                                 className={`room-chevron ${
                                     roomOpen ? "open" : ""
@@ -105,44 +156,76 @@ function DeviceFormModal({ device, onClose, onSaved }) {
 
                         {roomOpen && (
                             <div className="room-menu">
-                                {rooms.map(room => (
-                                    <button
-                                        type="button"
-                                        key={room.id}
-                                        className={`room-option ${selectedRoom == room.id ? "active": ""}`}
-                                        onClick={() => {
-                                            setSelectedRoom(room.id);
-                                            setRoomOpen(false);
-                                        }}
-                                    >
-                                        {room.name}
-                                    </button>
-                                ))}
+                                <button
+                                    type="button"
+                                    className={`room-option ${
+                                        selectedRoom === null
+                                            ? "active"
+                                            : ""
+                                    }`}
+                                    onClick={() => {
+                                        setSelectedRoom(null);
+                                        setRoomOpen(false);
+                                    }}
+                                >
+                                    No room
+                                </button>
+
+                                {roomsLoading ? (
+                                    <p className="room-empty">
+                                        Loading rooms...
+                                    </p>
+                                ) : rooms.length === 0 ? (
+                                    <p className="room-empty">
+                                        No rooms available
+                                    </p>
+                                ) : (
+                                    rooms.map((room) => (
+                                        <button
+                                            type="button"
+                                            key={room.id}
+                                            className={`room-option ${
+                                                String(room.id) ===
+                                                String(selectedRoom)
+                                                    ? "active"
+                                                    : ""
+                                            }`}
+                                            onClick={() => {
+                                                setSelectedRoom(room.id);
+                                                setRoomOpen(false);
+                                            }}
+                                        >
+                                            {room.name}
+                                        </button>
+                                    ))
+                                )}
                             </div>
                         )}
                     </div>
+
+                    {error && (
+                        <p className="error-message" role="alert">
+                            {error}
+                        </p>
+                    )}
+
                     <div className="modal-actions">
                         <button
                             type="button"
                             onClick={onClose}
+                            disabled={saving}
                         >
                             Cancel
                         </button>
 
-                        <button type="submit">
-                            Save
+                        <button type="submit" disabled={saving}>
+                            {saving ? "Saving..." : "Save"}
                         </button>
-
                     </div>
-
                 </form>
-
             </div>
-
         </div>
-
     );
-
 }
 
 export default DeviceFormModal;

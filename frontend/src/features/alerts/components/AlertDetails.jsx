@@ -11,8 +11,10 @@ const AlertDetails = ({
     onAlertUpdated,
 }) => {
 
-    const [updating, setUpdating] =
-        useState(false);
+    const [updatingAction, setUpdatingAction] =
+        useState(null);
+
+    const updating = updatingAction !== null;
 
     const [error, setError] =
         useState("");
@@ -61,9 +63,13 @@ const AlertDetails = ({
         newStatus
     ) => {
 
+        if (updating) {
+            return;
+        }
+
         try {
 
-            setUpdating(true);
+            setUpdatingAction(newStatus);
 
             setError("");
 
@@ -77,9 +83,10 @@ const AlertDetails = ({
 
             if (onAlertUpdated) {
 
-                onAlertUpdated(
-                    updatedAlert
-                );
+                onAlertUpdated({
+                    ...alert,
+                    ...updatedAlert,
+                });
 
             }
 
@@ -96,7 +103,7 @@ const AlertDetails = ({
 
         } finally {
 
-            setUpdating(false);
+            setUpdatingAction(null);
 
         }
 
@@ -375,26 +382,6 @@ const AlertDetails = ({
                     </button>
 
 
-                    {alert.status === "new" && (
-
-                        <button
-                            type="button"
-                            className="acknowledge-btn"
-                            onClick={() =>
-                                handleStatusUpdate(
-                                    "acknowledged"
-                                )
-                            }
-                            disabled={updating}
-                        >
-                            {updating
-                                ? "Updating..."
-                                : "Acknowledge"}
-                        </button>
-
-                    )}
-
-
                     {alert.status !== "resolved" && (
 
                         <button
@@ -407,7 +394,7 @@ const AlertDetails = ({
                             }
                             disabled={updating}
                         >
-                            {updating
+                            {updatingAction === "resolved"
                                 ? "Resolving..."
                                 : "Resolve"}
                         </button>

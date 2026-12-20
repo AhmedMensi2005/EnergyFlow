@@ -81,6 +81,10 @@ def change_device_name(request, device_id):
         "name",
     )
 
+@csrf_exempt
+@require_http_methods(["PATCH"])
+def change_device_label(request, device_id):
+    return handle_control(request, device_id, "set_label", "label")
 
 # --------------------------------------------------
 # 2. POWER ON / OFF
