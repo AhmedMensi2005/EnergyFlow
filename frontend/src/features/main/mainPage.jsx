@@ -1,7 +1,6 @@
 //main components
 import Side from "./components/Side/Side";
 import Header from "./components/header/header";
-import ExportModal from "./components/ExportModal.jsx";
 
 //style sheets
 import "./styleMain.css"
@@ -19,18 +18,19 @@ import Devices from "../Devices/Devices.jsx";
 import Alerts from "../alerts/Alerts.jsx";
 import Analytics from "../Analytics/Analytics.jsx";
 import DashboardPage from "../Dashboard/Dashboard.jsx";
+import Settings from "../Settings/Settings.jsx";
+import Profile from "../profile/Profile.jsx";
 
 export default function Main() {
   const [activePage, setActivePage] = useState("Dashboard");
-  const [showModal, setShowModal] = useState(false);
 
   return (
     <div className="main">
       <div className="nav">
-        <Side activePage={activePage} setActivePage={setActivePage} onExport={() => setShowModal(true)}/>
+        <Side activePage={activePage} setActivePage={setActivePage} />
       </div>
       <div className="header-area">
-        <Header label={activePage}/>
+        <Header label={activePage} activePage={activePage} setActivePage={setActivePage}/>
       </div>
       <div className="content">
         <div className="content-wrapper">
@@ -41,13 +41,10 @@ export default function Main() {
           {activePage === "Users" && <Users />}
           {activePage === "Devices" && <Devices />}
           {activePage === "Alerts" && <Alerts />}
+          {activePage === "Settings" && <Settings />}
+          {activePage === "Profile" && <Profile />}
         </div>
       </div>
-      {showModal && (
-          <ExportModal
-              onClose={() => setShowModal(false)}
-          />
-      )}
     </div>
   );
 }

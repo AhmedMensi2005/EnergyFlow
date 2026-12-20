@@ -13,6 +13,8 @@ from django.http import JsonResponse,HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 import json
 
+import os
+
 def login(request):
     url = authorization_url()
     print(url)
@@ -59,7 +61,7 @@ def callback(request):
         },
     )
 
-    return redirect("/")
+    return redirect(f"{os.getenv('FRONTEND_URL')}/main")
 
 
 @csrf_exempt

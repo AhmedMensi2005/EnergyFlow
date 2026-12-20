@@ -75,11 +75,14 @@
     font-weight: 700;
     line-height: 1.2;
 
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 5px;
 }
 
 .kpi-unit {
 
-    margin-left: 5px;
     font-size: 10px;
     font-weight: 600;
     color: var(--text-secondary);

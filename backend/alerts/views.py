@@ -1,5 +1,5 @@
 from django.utils import timezone
-from django.db.models import Max
+
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -99,6 +99,121 @@ class AlertUpdateView(APIView):
 
 
 # ============================================================
+# NOTIFICATIONS
+# ============================================================
+
+class NotificationListView(APIView):
+
+    def get(self, request):
+
+        notifications = Alert.objects.select_related(
+            "device",
+            "device__room",
+            "rule"
+        ).order_by("-created_at")[:20]
+
+        unread_count = Alert.objects.filter(
+            is_read=False
+        ).count()
+
+        serializer = AlertSerializer(
+            notifications,
+            many=True
+        )
+
+        notifications_data = serializer.data
+
+        for notification_data, notification in zip(
+            notifications_data,
+            notifications
+        ):
+
+            notification_data["device_name"] = (
+                notification.device.name
+                if notification.device
+                else None
+            )
+
+            notification_data["room_name"] = (
+                notification.device.room.name
+                if notification.device
+                and notification.device.room
+                else None
+            )
+
+            notification_data["rule_name"] = (
+                notification.rule.name
+                if notification.rule
+                else None
+            )
+
+        return Response(
+            {
+                "unread_count": unread_count,
+                "notifications": notifications_data,
+            },
+            status=status.HTTP_200_OK
+        )
+
+
+class NotificationReadView(APIView):
+
+    def patch(self, request, pk):
+
+        try:
+            alert = Alert.objects.get(pk=pk)
+
+        except Alert.DoesNotExist:
+
+            return Response(
+                {
+                    "error": "Notification not found."
+                },
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if not alert.is_read:
+
+            alert.is_read = True
+            alert.read_at = timezone.now()
+
+            alert.save(
+                update_fields=[
+                    "is_read",
+                    "read_at",
+                ]
+            )
+
+        serializer = AlertSerializer(alert)
+
+        notification_data = serializer.data
+
+        notification_data["device_name"] = (
+            alert.device.name
+            if alert.device
+            else None
+        )
+
+        notification_data["room_name"] = (
+            alert.device.room.name
+            if alert.device
+            and alert.device.room
+            else None
+        )
+
+        notification_data["rule_name"] = (
+            alert.rule.name
+            if alert.rule
+            else None
+        )
+
+        return Response(
+            notification_data,
+            status=status.HTTP_200_OK
+        )
+
+
+# ============================================================
 # ALERT HEATMAP
 # ============================================================
 
@@ -124,6 +239,7 @@ class AlertHeatmapView(APIView):
             )
 
         try:
+
             year, month_number = map(
                 int,
                 month.split("-")
@@ -149,13 +265,16 @@ class AlertHeatmapView(APIView):
         )
 
         if month_number == 12:
+
             end_date = timezone.datetime(
                 year + 1,
                 1,
                 1,
                 tzinfo=timezone.get_current_timezone()
             )
+
         else:
+
             end_date = timezone.datetime(
                 year,
                 month_number + 1,
@@ -237,6 +356,11 @@ class AlertRuleDetailView(
 
     serializer_class = AlertRuleSerializer
 
+
+# ============================================================
+# UNSOLVED ALERTS
+# ============================================================
+
 class UnsolvedAlertsAPIView(APIView):
 
     def get(self, request):
@@ -262,6 +386,7 @@ class UnsolvedAlertsAPIView(APIView):
             unsolved_alerts_data,
             unsolved_alerts
         ):
+
             alert_data["device_name"] = (
                 alert.device.name
                 if alert.device
@@ -270,7 +395,8 @@ class UnsolvedAlertsAPIView(APIView):
 
             alert_data["room_name"] = (
                 alert.device.room.name
-                if alert.device and alert.device.room
+                if alert.device
+                and alert.device.room
                 else None
             )
 

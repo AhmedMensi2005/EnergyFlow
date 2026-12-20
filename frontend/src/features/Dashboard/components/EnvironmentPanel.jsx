@@ -7,7 +7,6 @@ import {
     FiActivity,
     FiCloud,
 } from "react-icons/fi";
-
 import { getEnvironment } from "../../../services/analytics";
 
 import LoadingSpinner from "../../../shared/LoadingSpinner/LoadingSpinner";
@@ -187,7 +186,7 @@ function EnvironmentPanel() {
                 {/* =================================
                     Weather metrics
                 ================================= */}
-
+{/* 
                 <div className="environment-metrics">
 
                     <div className="environment-metric humidity">
@@ -231,7 +230,7 @@ function EnvironmentPanel() {
 
                     </div>
 
-                </div>
+                </div> */}
 
                 {/* ================================
                             Next hours

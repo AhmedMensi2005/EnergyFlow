@@ -1,153 +1,419 @@
+
 import { useEffect, useRef, useState } from "react";
 import "./style.css";
-import { FiEdit2, FiChevronDown } from "react-icons/fi";
+import { FiEdit2 } from "react-icons/fi";
 import { getRoom } from "../../../services/rooms";
 
-const statusOptions = [
-    { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
-    { value: "maintenance", label: "Under maintenance" },
+import {
+    sendSmartThingsChange,
+    updateDeviceInDatabase,
+    updateLatestMeasurement,
+} from "../../../services/deviceControls";
+
+const MIN_TEMP = 16;
+const MAX_TEMP = 30;
+const CHANGE_DELAY = 3000;
+
+const chipGroups = [
+    {
+        label: "Mode",
+        field: "mode",
+        measurementField: "mode",
+        fallback: "auto",
+        options: ["auto", "cool", "heat", "dry", "fan"],
+    },
+    {
+        label: "Fan speed",
+        field: "fan_speed",
+        measurementField: "fan_mode",
+        fallback: "auto",
+        options: ["auto", "low", "medium", "high"],
+    },
+    {
+        label: "Oscillation",
+        field: "fan_oscillation_mode",
+        measurementField: "swing_mode",
+        fallback: "fixed",
+        options: ["fixed", "vertical", "horizontal", "all"],
+    },
 ];
 
-function DeviceItem({
-    device,
-    onEdit,
-    openedStatus,
-    setOpenedStatus,
-    updateStatus,
-}) {
+function DeviceItem({ device, onEdit, onRefresh }) {
+    const roomId = device.room?.id ?? device.room;
 
+    const [room, setRoom] = useState(
+        typeof device.room === "object" ? device.room : null
+    );
 
-    const open = openedStatus === device.id;
-    const current =statusOptions.find(option => option.value === device.status.toLowerCase())?.label || device.status;
+    const [measurement, setMeasurement] = useState(
+        device.measurement || {}
+    );
 
-    const [room,setRoom]=useState(device.room)
+    const [powerState, setPowerState] = useState(
+        device.last_operating_state?.toLowerCase() === "on"
+    );
 
-    if (device.room){
-        async function loadRoom(id) {
-            try{
-                const response = await getRoom(id);
-                setRoom(response);
-            }
-            catch(err){
-                console.error(err)
-            }
+    const [pendingChanges, setPendingChanges] = useState({});
+    const [saving, setSaving] = useState(false);
+    const [controlError, setControlError] = useState("");
+
+    const timerRef = useRef(null);
+    const pendingRef = useRef({});
+    const originalRef = useRef(null);
+    const savingRef = useRef(false);
+
+    useEffect(() => {
+        if (!roomId) {
+            setRoom(null);
+            return undefined;
         }
-        loadRoom(device.id);
-    }
 
+        let cancelled = false;
+
+        getRoom(roomId)
+            .then((response) => {
+                if (!cancelled) setRoom(response);
+            })
+            .catch(console.error);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [roomId]);
+
+    // Update saved values when this device is refreshed by the parent.
+    useEffect(() => {
+        setMeasurement(device.measurement || {});
+        setPowerState(
+            device.last_operating_state?.toLowerCase() === "on"
+        );
+    }, [
+        device.id,
+        device.measurement,
+        device.last_operating_state,
+    ]);
+
+    // Clear pending timeout when component is unmounted.
+    useEffect(() => {
+        return () => {
+            clearTimeout(timerRef.current);
+        };
+    }, []);
+
+    const getSavedValues = () => ({
+        power: device.last_operating_state?.toLowerCase() === "on",
+        target_temperature:
+            device.measurement?.target_temperature ??
+            device.measurement?.temperature ??
+            24,
+        mode: device.measurement?.mode ?? "auto",
+        fan_speed: device.measurement?.fan_mode ?? "auto",
+        fan_oscillation_mode:
+            device.measurement?.swing_mode ?? "fixed",
+    });
+
+    const clearPendingTimer = () => {
+        clearTimeout(timerRef.current);
+    };
+
+    const applyPendingChanges = async () => {
+        const changes = { ...pendingRef.current };
+
+        if (!Object.keys(changes).length || savingRef.current) return;
+
+        savingRef.current = true;
+        setSaving(true);
+        setControlError("");
+
+        const applied = {};
+
+        try {
+            // Send each command to SmartThings first.
+            // Update the database only after the command is accepted.
+            for (const [field, value] of Object.entries(changes)) {
+                await sendSmartThingsChange(device.id, field, value);
+
+                if (field === "power") {
+                    await updateDeviceInDatabase(device.id, {
+                        last_operating_state: value ? "on" : "off",
+                    });
+
+                    setPowerState(value);
+                } else {
+                    const measurementField = {
+                        target_temperature: "target_temperature",
+                        mode: "mode",
+                        fan_speed: "fan_mode",
+                        fan_oscillation_mode: "swing_mode",
+                    }[field];
+
+                    await updateLatestMeasurement(device.id, {
+                        [measurementField]: value,
+                    });
+
+                    setMeasurement((previous) => ({
+                        ...previous,
+                        [measurementField]: value,
+                    }));
+                }
+
+                applied[field] = value;
+            }
+
+            pendingRef.current = {};
+            originalRef.current = null;
+            setPendingChanges({});
+
+            if (onRefresh) {
+                await onRefresh();
+            }
+        } catch (error) {
+            console.error("Device control failed:", error);
+
+            // Some commands may already have succeeded.
+            // Refresh the device to retrieve its actual state.
+            pendingRef.current = {};
+            originalRef.current = null;
+            setPendingChanges({});
+
+            setControlError(
+                "A device update failed. The device state is being refreshed."
+            );
+
+            if (onRefresh) {
+                try {
+                    await onRefresh();
+                } catch (refreshError) {
+                    console.error("Device refresh failed:", refreshError);
+                }
+            }
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
+    };
+
+    // Apply changes silently after 3 seconds.
+    const schedulePendingChanges = () => {
+        clearTimeout(timerRef.current);
+
+        timerRef.current = setTimeout(() => {
+            applyPendingChanges();
+        }, CHANGE_DELAY);
+    };
+
+    const onControl = (field, value) => {
+        if (savingRef.current) return;
+
+        // Capture saved values at the beginning of a batch.
+        if (originalRef.current === null) {
+            originalRef.current = getSavedValues();
+        }
+
+        const nextChanges = { ...pendingRef.current };
+
+        // Clicking the already-saved value cancels that field's change.
+        if (value === originalRef.current[field]) {
+            delete nextChanges[field];
+        } else {
+            nextChanges[field] = value;
+        }
+
+        pendingRef.current = nextChanges;
+        setPendingChanges(nextChanges);
+        setControlError("");
+
+        if (!Object.keys(nextChanges).length) {
+            clearPendingTimer();
+            originalRef.current = null;
+            return;
+        }
+
+        schedulePendingChanges();
+    };
+
+    const status = (device.status || "inactive").toLowerCase();
+
+    const savedTargetTemp =
+        measurement.target_temperature ??
+        measurement.temperature ??
+        24;
+
+    const targetTemp =
+        pendingChanges.target_temperature ?? savedTargetTemp;
+
+    const displayedPower =
+        pendingChanges.power ?? powerState;
+
+    const savedValues = {
+        mode: measurement.mode ?? "auto",
+        fan_speed: measurement.fan_mode ?? "auto",
+        fan_oscillation_mode: measurement.swing_mode ?? "fixed",
+    };
 
     return (
-
-        <div className="device-item">
-            <div className="device-top">
-                <div className="device-left">
+        <div
+            className={`device-ac-card ${
+                displayedPower
+                    ? "device-ac-card-on"
+                    : "device-ac-card-off"
+            }`}
+        >
+            <div className="device-ac-head">
+                <div className="device-ac-id">
                     <button
-                        className="action-btn"
+                        type="button"
+                        className="device-ac-edit-btn"
                         onClick={() => onEdit(device)}
+                        aria-label="Edit device"
                     >
                         <FiEdit2 />
                     </button>
+
                     <div>
-                        <div className="device-title">
+                        <h2 className="device-ac-title">
+                            {device.name}
+                        </h2>
 
-                            <h2>{device.name}</h2>
-
-                            <div
-                                className={`device-operating-state ${
-                                    device.last_operating_state?.toLowerCase() || "off"
-                                }`}
-                            >
-                                {device.last_operating_state || "Off"}
-                            </div>
-
-                        </div>
-
-                        <p className="device-label">
+                        <p className="device-ac-label">
                             {device.label}
                         </p>
+                    </div>
+                </div>
+            </div>
 
+            <div className="device-ac-power">
+                <div className="device-ac-power-info">
+                    <span
+                        className={`device-ac-power-dot ${
+                            displayedPower ? "on" : ""
+                        }`}
+                    />
+
+                    {displayedPower ? "Running" : "Off"} ·{" "}
+                    {measurement.power ?? "--"} W
+                </div>
+
+                <button
+                    type="button"
+                    role="switch"
+                    aria-label="AC power"
+                    aria-checked={displayedPower}
+                    disabled={saving}
+                    className={`device-ac-switch ${
+                        displayedPower ? "on" : ""
+                    }`}
+                    onClick={() =>
+                        onControl("power", !displayedPower)
+                    }
+                >
+                    <span />
+                </button>
+            </div>
+
+            <div className="device-ac-controls">
+                <div>
+                    <span className="device-ac-control-label">
+                        Target temperature
+                    </span>
+
+                    <div className="device-ac-stepper">
+                        <button
+                            type="button"
+                            disabled={
+                                !displayedPower ||
+                                targetTemp <= MIN_TEMP ||
+                                saving
+                            }
+                            onClick={() =>
+                                onControl(
+                                    "target_temperature",
+                                    targetTemp - 1
+                                )
+                            }
+                        >
+                            −
+                        </button>
+
+                        <strong>
+                            {targetTemp}°<small>C</small>
+                        </strong>
+
+                        <button
+                            type="button"
+                            disabled={
+                                !displayedPower ||
+                                targetTemp >= MAX_TEMP ||
+                                saving
+                            }
+                            onClick={() =>
+                                onControl(
+                                    "target_temperature",
+                                    targetTemp + 1
+                                )
+                            }
+                        >
+                            +
+                        </button>
                     </div>
 
+                    <p className="device-ac-stepper-current">
+                        Room now: {measurement.temperature ?? "--"} °C
+                    </p>
                 </div>
 
-                <div
-                    className="status-dropdown"
-    
-                >
+                {chipGroups.map((group) => {
+                    const value =
+                        pendingChanges[group.field] ??
+                        savedValues[group.field];
 
-                    <button
-                        className={`status-select ${device.status.toLowerCase()}`}
-                        onClick={() =>
-                            setOpenedStatus(
-                                open ? null : device.id
-                            )
-                        }
-                    >
+                    return (
+                        <div key={group.field}>
+                            <span className="device-ac-control-label">
+                                {group.label}
+                            </span>
 
-                        {current}
-                        <FiChevronDown
-                            className={`chevron ${
-                                open ? "open" : ""
-                            }`}
-                        />
-                    </button>
-                    {console.log(open)}
-                    {open && (
-
-                        <div className="status-menu">
-
-                            {statusOptions.map(option => (
-
-                                <button
-                                    key={option.value}
-                                    className={`status-option ${device.status.toLowerCase() === option.value? `selected ${option.value}`: ""}`}
-                                    onClick={async () => {
-                                        console.log(option.value)
-                                        setOpenedStatus(null);
-                                        await updateStatus(device, option.value);
-                                        
-                                    }}
-                                >
-                                    {option.label}
-                                </button>
-
-                            ))}
-
+                            <div className="device-ac-chips">
+                                {group.options.map((option) => (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        disabled={!displayedPower || saving}
+                                        className={`device-ac-chip ${
+                                            value === option ? "active" : ""
+                                        }`}
+                                        onClick={() =>
+                                            onControl(group.field, option)
+                                        }
+                                    >
+                                        {option}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-
-                    )}
-
-                </div>
-
+                    );
+                })}
             </div>
 
-            <div className="device-bottom">
+            {/* Only show an error message if an update fails. */}
+            {controlError && (
+                <p className="device-ac-error" role="alert">
+                    {controlError}
+                </p>
+            )}
 
-                <div className="device-info-box">
-                    <span>Power</span>
-                    <strong>{device.measurement?.power ?? "--"} W</strong>
-                </div>
+            <div className="device-ac-foot">
+                <span>
+                    Room: <strong>{room?.name ?? "No room"}</strong>
+                </span>
 
-                <div className="device-info-box">
-                    <span>Temperature</span>
-                    <strong>{device.measurement?.temperature ?? "--"} °C</strong>
-                </div>
-
-                <div className="device-info-box">
-                    <span>Mode</span>
-                    <strong>{device.measurement?.mode ?? "--"}</strong>
-                </div>
-
-                <div className="device-info-box">
-                    <span>Room</span>
-                    <strong>{room?.name ?? "No room"}</strong>
-                </div>
-
+                <strong
+                    className={`device-ac-status device-ac-status-${status}`}
+                >
+                    {status}
+                </strong>
             </div>
-
         </div>
-
     );
 }
 

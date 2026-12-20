@@ -29,9 +29,7 @@ class AlertRule(models.Model):
         HIGH = "high", "High"
         CRITICAL = "critical", "Critical"
 
-    name = models.CharField(
-        max_length=150
-    )
+    name = models.CharField(max_length=150)
 
     metric = models.CharField(
         max_length=50,
@@ -51,7 +49,6 @@ class AlertRule(models.Model):
         default=Severity.MEDIUM
     )
 
-    # Specific AC
     device = models.ForeignKey(
         Device,
         on_delete=models.CASCADE,
@@ -60,7 +57,6 @@ class AlertRule(models.Model):
         related_name="alert_rules"
     )
 
-    # All ACs belonging to a room
     room = models.ForeignKey(
         Room,
         on_delete=models.CASCADE,
@@ -69,8 +65,6 @@ class AlertRule(models.Model):
         related_name="alert_rules"
     )
 
-    # If both device and room are empty,
-    # the rule applies globally.
     enabled = models.BooleanField(
         default=True
     )
@@ -145,6 +139,24 @@ class Alert(models.Model):
         blank=True
     )
 
+    # ========================================================
+    # NOTIFICATION STATE
+    # ========================================================
+
+    is_read = models.BooleanField(
+        default=False,
+        db_index=True
+    )
+
+    read_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    # ========================================================
+    # DATES
+    # ========================================================
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )
@@ -161,6 +173,7 @@ class Alert(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+
         indexes = [
             models.Index(
                 fields=["status"]
@@ -171,7 +184,11 @@ class Alert(models.Model):
             models.Index(
                 fields=["device", "-created_at"]
             ),
+            models.Index(
+                fields=["is_read", "-created_at"]
+            ),
         ]
 
     def __str__(self):
         return self.title
+

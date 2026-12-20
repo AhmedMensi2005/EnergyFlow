@@ -4,7 +4,9 @@ import { useNavigate } from "react-router-dom";
 export default function SidebarFooter({
     username,
     role,
-    avatar
+    avatar,
+    activePage,
+    setActivePage
 }) {
 
     const navigate = useNavigate();
@@ -23,7 +25,14 @@ export default function SidebarFooter({
 
         <div className="sidebar-footer">
 
-            <div className="user-section">
+            <button
+                type="button"
+                className={`user-section ${
+                    activePage === "Profile" ? "active" : ""
+                }`}
+                onClick={() => setActivePage("Profile")}
+                title="Open my profile"
+            >
 
                 <div className="sidebar-avatar">
                     {avatar}
@@ -41,7 +50,7 @@ export default function SidebarFooter({
 
                 </div>
 
-            </div>
+            </button>
 
             <button
                 className="logout-btn"

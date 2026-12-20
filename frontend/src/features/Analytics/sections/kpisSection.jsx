@@ -19,6 +19,7 @@ function KPIsSection({ period }) {
         averageConsumption: 33.53,
         activeDevices: 29,
         averagePower: 4820.25,
+        totalCost: 0,
     });
 
 
@@ -102,6 +103,14 @@ function KPIsSection({ period }) {
                     value={data.averagePower}
                     unit="W"
                     subtitle="Current period"
+                />
+
+                <AnalyticsKPI
+                    type="cost"
+                    title="Cost"
+                    value={data.totalCost}
+                    unit="DT"
+                    subtitle="Selected period"
                 />
 
             </div>

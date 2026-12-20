@@ -18,12 +18,19 @@ import "./style.css";
 function EnergyOverviewChart({
     period = "1y",
     metric = "energy",
+    onTotal,
 }) {
     const [data, setData] = useState([]);
 
-    const [unit, setUnit] = useState(
-        metric === "energy" ? "kWh" : "kW"
-    );
+    const METRICS = {
+        energy: { unit: "kWh", label: "Energy", color: "var(--primary)", gradient: "energyGradient" },
+        power: { unit: "kW", label: "Power", color: "var(--chart-blue)", gradient: "powerGradient" },
+        price: { unit: "DT", label: "Cost", color: "var(--chart-orange)", gradient: "priceGradient" },
+    };
+
+    const chartConfig = METRICS[metric] || METRICS.energy;
+
+    const [unit, setUnit] = useState(chartConfig.unit);
 
 
     useEffect(() => {
@@ -31,6 +38,11 @@ function EnergyOverviewChart({
 
         const fetchAnalytics = async () => {
             try {
+
+                if (onTotal && metric === "price") {
+                    onTotal(0);
+                }
+
                 const response =
                     await getConsumptionAnalytics(
                         period,
@@ -45,10 +57,18 @@ function EnergyOverviewChart({
 
                 setUnit(
                     response.unit ||
-                    (metric === "energy"
-                        ? "kWh"
-                        : "kW")
+                    chartConfig.unit
                 );
+
+                if (onTotal && metric === "price") {
+                    onTotal(
+                        (response.data || []).reduce(
+                            (sum, item) =>
+                                sum + Number(item.value || 0),
+                            0
+                        )
+                    );
+                }
 
             } catch (error) {
                 console.error(
@@ -73,21 +93,13 @@ function EnergyOverviewChart({
     }, [period, metric]);
 
 
-    const isEnergy = metric === "energy";
-
-    const label = isEnergy
-        ? "Energy"
-        : "Power";
+    const label = chartConfig.label;
 
 
-    const chartColor = isEnergy
-        ? "var(--primary)"
-        : "var(--chart-blue)";
+    const chartColor = chartConfig.color;
 
 
-    const gradientId = isEnergy
-        ? "energyGradient"
-        : "powerGradient";
+    const gradientId = chartConfig.gradient;
 
 
     return (

@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 
-class Utilisateur(AbstractUser):
+class User(AbstractUser):
 
     objects = UserManager()
 
@@ -27,7 +27,7 @@ class Utilisateur(AbstractUser):
         if hasattr(self, "admin"):
             return "ADMIN"
 
-        if hasattr(self, "operateur"):
+        if hasattr(self, "operator"):
             return "OPERATEUR"
 
         return "UTILISATEUR"
@@ -38,20 +38,20 @@ class Utilisateur(AbstractUser):
 
 class SuperAdmin(models.Model):
 
-    utilisateur = models.OneToOneField(
-        Utilisateur,
+    user = models.OneToOneField(
+        User,
         on_delete=models.CASCADE,
         related_name="superadmin"
     )
 
     def __str__(self):
-        return f"Super Admin : {self.utilisateur.email}"
+        return f"Super Admin : {self.user.email}"
 
 
 class Admin(models.Model):
 
-    utilisateur = models.OneToOneField(
-        Utilisateur,
+    user = models.OneToOneField(
+        User,
         on_delete=models.CASCADE,
         related_name="admin"
     )
@@ -71,15 +71,15 @@ class Admin(models.Model):
     )
 
     def __str__(self):
-        return f"Admin : {self.utilisateur.email}"
+        return f"Admin : {self.user.email}"
 
 
-class Operateur(models.Model):
+class Operator(models.Model):
 
-    utilisateur = models.OneToOneField(
-        Utilisateur,
+    user = models.OneToOneField(
+        User,
         on_delete=models.CASCADE,
-        related_name="operateur"
+        related_name="operator"
     )
 
     date_ajout = models.DateTimeField(
@@ -97,7 +97,7 @@ class Operateur(models.Model):
     )
 
     def __str__(self):
-        return f"Operateur : {self.utilisateur.email}"
+        return f"Operator : {self.user.email}"
 
 
 def invitation_expiry():
@@ -108,7 +108,7 @@ class Invitation(models.Model):
 
     ROLE_CHOICES = [
         ("ADMIN", "Admin"),
-        ("OPERATEUR", "Operateur"),
+        ("OPERATEUR", "Operator"),
     ]
 
     email = models.EmailField()

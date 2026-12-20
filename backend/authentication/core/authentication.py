@@ -1,5 +1,5 @@
 from django.contrib.auth.backends import BaseBackend
-from authentication.models import Utilisateur
+from authentication.models import User
 
 
 class EmailBackend(BaseBackend):
@@ -17,11 +17,11 @@ class EmailBackend(BaseBackend):
 
 
         try:
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 email=email
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
             return None
 
 
@@ -35,9 +35,9 @@ class EmailBackend(BaseBackend):
     def get_user(self, user_id):
 
         try:
-            return Utilisateur.objects.get(
+            return User.objects.get(
                 pk=user_id
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
             return None

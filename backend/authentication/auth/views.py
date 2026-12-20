@@ -19,7 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 import os
 
-from authentication.models import Utilisateur
+from authentication.models import User
 
 
 class LoginView(APIView):
@@ -76,11 +76,11 @@ class ForgotPasswordView(APIView):
         email = request.data.get("email")
 
         try:
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 email=email
             )
 
-        except Utilisateur.DoesNotExist:
+        except User.DoesNotExist:
             return Response(
                 {
                     "error": "No account with this email."
@@ -148,12 +148,12 @@ class ResetPasswordView(APIView):
                 uid
             ).decode()
 
-            user = Utilisateur.objects.get(
+            user = User.objects.get(
                 pk=user_id
             )
 
         except (
-            Utilisateur.DoesNotExist,
+            User.DoesNotExist,
             ValueError,
             TypeError,
             UnicodeDecodeError

@@ -5,14 +5,18 @@ import RoomConsumptionSection from "./sections/roomConsumptionSection.jsx";
 import DeviceConsumptionSection from "./sections/deviceConsumptionSection.jsx";
 import RoomDistributionSection from "./sections/roomDistribution.jsx";
 
+
+
 import { useState } from "react";
 
 import "./AnalyticsStyle.css";
+import ExportModal from "./components/ExportModal.jsx";
 
 function Analytics() {
 
     const [period, setPeriod] = useState("7d");
     const [metric, setMetric] = useState("energy");
+    const [showModal, setShowModal] = useState(false);
 
     return (
 
@@ -22,6 +26,7 @@ function Analytics() {
                     setPeriod={setPeriod}
                     metric={metric}
                     setMetric={setMetric}
+                    onExport={() => setShowModal(true)}
             />
 
             <div className="fade-top"></div>
@@ -59,6 +64,11 @@ function Analytics() {
             </div>
 
             <div className="fade-bottom"></div>
+            {showModal && (
+                <ExportModal
+                    onClose={() => setShowModal(false)}
+                />
+            )}
 
         </div>
     );

@@ -1,0 +1,714 @@
+/* =========================================================
+   SETTINGS PAGE
+========================================================= */
+
+.settings-page {
+  width: 100%;
+  height: calc(100vh - 130px);
+  min-height: 500px;
+
+  display: flex;
+  flex-direction: column;
+
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* =========================================================
+ CONTENT
+========================================================= */
+
+.settings-content {
+  flex: 1;
+  min-height: 0;
+
+  width: 100%;
+
+  margin-top: 16px;
+  padding: 0 15px;
+
+  box-sizing: border-box;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  scrollbar-width: none;
+}
+
+.settings-content::-webkit-scrollbar {
+  display: none;
+}
+
+
+/* =========================================================
+ SETTINGS SECTION
+========================================================= */
+
+.settings-section {
+  width: 100%;
+  margin-bottom: 25px;
+}
+
+.settings-section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  margin-bottom: 16px;
+  padding: 18px 20px;
+
+  background: var(--card);
+  border: 1px solid #e3e8ed;
+  border-radius: var(--radius-xl);
+
+  box-sizing: border-box;
+}
+
+.settings-section-title {
+  margin: 0;
+
+  color: var(--text-primary);
+
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.settings-section-subtitle {
+  margin: 5px 0 0;
+
+  color: var(--text-secondary);
+
+  font-size: 13px;
+}
+
+
+/* =========================================================
+ SETTINGS EMPTY STATE
+========================================================= */
+
+.settings-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 130px;
+
+  padding: 25px;
+
+  background: var(--card);
+
+  border: 1px dashed #d8e0e5;
+  border-radius: 12px;
+
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+
+  box-sizing: border-box;
+}
+
+
+/* =========================================================
+ CREATE RULE BUTTON
+========================================================= */
+
+.create-rule-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  height: 40px;
+  padding: 0 20px;
+
+  border: none;
+  border-radius: 9999px;
+
+  background: linear-gradient(
+      90deg,
+      var(--primary),
+      var(--secondary)
+  );
+
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+      opacity 0.2s ease,
+      transform 0.15s ease;
+
+  flex-shrink: 0;
+}
+
+.create-rule-btn:hover {
+  opacity: 0.9;
+}
+
+.create-rule-btn:active {
+  transform: scale(0.98);
+}
+
+.create-rule-btn .btn-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+
+/* =========================================================
+ ALERT RULES
+========================================================= */
+
+.rules-section {
+  width: 100%;
+}
+
+.rules-list {
+  display: grid;
+
+  grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+  gap: 14px;
+
+  width: 100%;
+}
+
+
+/* =========================================================
+ RULE CARD
+========================================================= */
+
+.rule-card {
+  padding: 17px;
+
+  background: var(--card);
+
+  border: 1px solid #e3e8ed;
+  border-radius: 12px;
+
+  box-sizing: border-box;
+
+  transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+}
+
+.rule-card:hover {
+  border-color: #d5dde3;
+
+  box-shadow:
+      0 5px 15px rgba(17, 24, 39, 0.04);
+}
+
+.rule-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  gap: 12px;
+}
+
+.rule-card-title {
+  margin: 0;
+
+  color: var(--text-primary);
+
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+ RULE SEVERITY
+========================================================= */
+
+.rule-severity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  padding: 5px 9px;
+
+  border-radius: 999px;
+
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 700;
+
+  text-transform: uppercase;
+}
+
+.rule-severity.low {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.rule-severity.medium {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.rule-severity.high {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.rule-severity.critical {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+
+/* =========================================================
+ RULE CONDITION
+========================================================= */
+
+.rule-card-condition {
+  margin-top: 14px;
+
+  color: var(--text-secondary);
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rule-card-condition strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+
+/* =========================================================
+ RULE TARGET
+========================================================= */
+
+.rule-card-target {
+  margin-top: 7px;
+
+  color: var(--text-secondary);
+
+  font-size: 12px;
+}
+
+
+/* =========================================================
+ RULE FOOTER
+========================================================= */
+
+.rule-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+
+  margin-top: 15px;
+  padding-top: 12px;
+
+  border-top: 1px solid #edf0f2;
+}
+
+.rule-enabled,
+.rule-disabled {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rule-enabled {
+  color: #059669;
+}
+
+.rule-disabled {
+  color: #9ca3af;
+}
+
+
+/* =========================================================
+ RULE ACTIONS
+========================================================= */
+
+.rule-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.rule-action-btn {
+  min-height: 31px;
+
+  padding: 0 10px;
+
+  border: 1px solid #dfe5ea;
+  border-radius: 7px;
+
+  background: #ffffff;
+  color: var(--text-secondary);
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+      border-color 0.2s ease,
+      color 0.2s ease,
+      background 0.2s ease;
+}
+
+.rule-action-btn:hover {
+  border-color: var(--primary);
+
+  color: var(--primary);
+  background: #f8fffc;
+}
+
+.rule-action-btn.delete:hover {
+  border-color: #fca5a5;
+
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.rule-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+/* =========================================================
+ CREATE RULE MODAL
+========================================================= */
+
+.rules-modal-overlay {
+  position: fixed;
+  inset: 0;
+
+  z-index: 1100;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+
+  background: rgba(17, 24, 39, 0.42);
+
+  box-sizing: border-box;
+}
+
+.rules-modal {
+  width: min(540px, 100%);
+  max-height: 90vh;
+
+  padding: 24px;
+
+  background: var(--card);
+
+  border-radius: 14px;
+
+  box-sizing: border-box;
+
+  overflow-y: auto;
+
+  box-shadow:
+      0 20px 55px rgba(17, 24, 39, 0.18);
+}
+
+.rules-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 15px;
+
+  margin-bottom: 22px;
+}
+
+.rules-modal-header h2 {
+  margin: 0;
+
+  color: var(--text-primary);
+
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.rules-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 34px;
+  height: 34px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: #f3f4f6;
+  color: var(--text-secondary);
+
+  font-size: 20px;
+
+  cursor: pointer;
+
+  transition:
+      background 0.2s ease,
+      color 0.2s ease;
+}
+
+.rules-modal-close:hover {
+  background: #e5e7eb;
+  color: var(--text-primary);
+}
+
+
+/* =========================================================
+ RULE FORM
+========================================================= */
+
+.rule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.rule-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rule-form-group label {
+  color: var(--text-primary);
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rule-form-group input,
+.rule-form-group select {
+  width: 100%;
+  height: 42px;
+
+  padding: 0 12px;
+
+  border: 1px solid #dfe5ea;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: var(--text-primary);
+
+  font-family: inherit;
+  font-size: 13px;
+
+  outline: none;
+
+  box-sizing: border-box;
+}
+
+.rule-form-group input:focus,
+.rule-form-group select:focus {
+  border-color: var(--primary);
+
+  box-shadow:
+      0 0 0 3px rgba(16, 185, 129, 0.08);
+}
+
+
+/* =========================================================
+ CHECKBOX
+========================================================= */
+
+.rule-form-checkbox {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  color: var(--text-primary);
+
+  font-size: 13px;
+  font-weight: 500;
+
+  cursor: pointer;
+}
+
+.rule-form-checkbox input {
+  width: 16px;
+  height: 16px;
+
+  margin: 0;
+
+  accent-color: var(--primary);
+
+  cursor: pointer;
+}
+
+
+/* =========================================================
+ RULE ERROR
+========================================================= */
+
+.rule-error {
+  padding: 10px 12px;
+
+  border-radius: 8px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+
+/* =========================================================
+ RULE FORM ACTIONS
+========================================================= */
+
+.rule-form-actions {
+  display: flex;
+  justify-content: flex-end;
+
+  gap: 9px;
+
+  margin-top: 70px;
+}
+
+.rule-cancel-btn,
+.rule-submit-btn {
+  min-height: 40px;
+
+  padding: 0 16px;
+
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.rule-cancel-btn {
+  border: 1px solid #dfe5ea;
+
+  background: #ffffff;
+  color: var(--text-secondary);
+}
+
+.rule-cancel-btn:hover {
+  background: #f8fafc;
+}
+
+.rule-submit-btn {
+  border: none;
+
+  background: linear-gradient(
+      90deg,
+      var(--primary),
+      var(--secondary)
+  );
+
+  color: #ffffff;
+}
+
+.rule-submit-btn:hover {
+  opacity: 0.94;
+}
+
+.rule-cancel-btn:disabled,
+.rule-submit-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* =========================================================
+ TABLET
+========================================================= */
+
+@media (max-width: 950px) {
+
+  .settings-content {
+      padding: 22px 24px 45px;
+  }
+
+  .rules-list {
+      grid-template-columns: 1fr;
+  }
+}
+
+
+/* =========================================================
+ MOBILE
+========================================================= */
+
+@media (max-width: 750px) {
+
+  .settings-header {
+      min-height: 70px;
+      height: auto;
+
+      padding: 16px 18px;
+  }
+
+  .settings-title {
+      font-size: 24px;
+  }
+
+  .settings-content {
+      padding: 20px 18px 40px;
+  }
+
+  .settings-section-header {
+      flex-direction: column;
+      align-items: stretch;
+
+      gap: 14px;
+  }
+
+  .create-rule-btn {
+      width: 100%;
+  }
+}
+
+
+/* =========================================================
+ SMALL MOBILE
+========================================================= */
+
+@media (max-width: 500px) {
+
+  .settings-content {
+      padding: 18px 15px 30px;
+  }
+
+  .settings-title {
+      font-size: 22px;
+  }
+
+  .rule-card-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 12px;
+  }
+
+  .rule-actions {
+      width: 100%;
+  }
+
+  .rule-action-btn {
+      flex: 1;
+  }
+}

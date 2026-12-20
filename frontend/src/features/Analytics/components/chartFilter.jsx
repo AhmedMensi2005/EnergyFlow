@@ -54,6 +54,11 @@ function ChartFilters({
             label: "Power",
             unit: "W",
         },
+        {
+            value: "price",
+            label: "Price",
+            unit: "DT",
+        },
 
 
     ];

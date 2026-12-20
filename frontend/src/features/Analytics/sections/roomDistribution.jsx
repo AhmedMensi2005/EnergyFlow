@@ -5,14 +5,22 @@ import { getRoomDistributionAnalytics } from "../../../services/analytics.js";
 
 import "./style.css";
 
+const METRIC_COPY = {
+    energy: { title: "Energy Distribution by Room", unit: "kWh", label: "Consumption" },
+    power: { title: "Power Distribution by Room", unit: "kW", label: "Power" },
+    price: { title: "Cost Distribution by Room", unit: "DT", label: "Cost" },
+};
+
 function RoomDistributionSection({ period, metric }) {
 
     const [data, setData] = useState([]);
+    const [unit, setUnit] = useState("kWh");
 
     const loadRoomDistribution = async () => {
         try {
             const response = await getRoomDistributionAnalytics(period, metric);
             setData(response.data || []);
+            setUnit(response.unit || "kWh");
         } catch (error) {
             console.error(
                 "Error loading distribution analytics:",
@@ -25,6 +33,8 @@ function RoomDistributionSection({ period, metric }) {
         loadRoomDistribution();
     }, [period, metric]);
 
+    const copy = METRIC_COPY[metric] || METRIC_COPY.energy;
+
     return (
 
         <section className="analytics-room-distribution-section">
@@ -34,11 +44,13 @@ function RoomDistributionSection({ period, metric }) {
                 <div>
 
                     <h2>
-                        {metric.charAt(0).toUpperCase() + metric.slice(1)} Distribution by Room
+                        {copy.title}
                     </h2>
 
                     <p>
-                        Share of total energy consumption by room
+                        {metric === "price"
+                            ? "Share of total cost by room"
+                            : "Share of total energy consumption by room"}
                     </p>
 
                 </div>
@@ -47,7 +59,10 @@ function RoomDistributionSection({ period, metric }) {
 
             <div className="analytics-room-distribution-chart">
 
-                <PieChart data={data} />
+                <PieChart
+                    data={data}
+                    unit={unit}
+                />
 
             </div>
 

@@ -1,12 +1,22 @@
+from datetime import datetime, timezone as dt_timezone
+
 from django.shortcuts import render
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import status
 from django.shortcuts import get_object_or_404
-from django.db.models import Count, Sum
+from django.db.models import Count
+
+from analytics.energy import counter_energy
+from devices.models import Measurement
 
 from .models import Room
 from .serializer import RoomSerializer
+
+
+# No measurement can exist before this, so the cumulative counter starts here.
+LIFETIME_START = datetime(1970, 1, 1, tzinfo=dt_timezone.utc)
+
 
 class RoomListAPIView(APIView):
 
@@ -21,17 +31,41 @@ class RoomListAPIView(APIView):
 
         rooms = Room.objects.annotate(
             device_count=Count("devices", distinct=True),
-            consumption=Sum("devices__measurements__energy_delta"),
         )
 
         if search:
             rooms = rooms.filter(name__icontains=search)
 
+        rooms = list(rooms)
+
+        # Lifetime consumption per room, in kWh, from the cumulative counter.
+        energies = counter_energy(
+            Measurement.objects.all(),
+            LIFETIME_START,
+            group_fields=("device__room__id",),
+        )
+
+        consumption = {
+            room_id: energy / 1000.0
+            for (room_id,), energy in energies.items()
+        }
+
+        for room in rooms:
+            room.consumption = consumption.get(room.id, 0.0)
+
         ordering_field = ordering.lstrip("-")
+
         if ordering_field in self.ORDERING_FIELDS:
-            rooms = rooms.order_by(ordering)
+            rooms.sort(
+                key=lambda room: (
+                    getattr(room, ordering_field)
+                    if getattr(room, ordering_field) is not None
+                    else 0
+                ),
+                reverse=ordering.startswith("-"),
+            )
         else:
-            rooms = rooms.order_by("name")
+            rooms.sort(key=lambda room: room.name)
 
         serializer = RoomSerializer(rooms, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)

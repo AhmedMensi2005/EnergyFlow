@@ -10,7 +10,7 @@ import {
 import "./style.css";
 
 
-function CustomTooltip({ active, payload }) {
+function CustomTooltip({ active, payload, unit = "kWh" }) {
 
     if (!active || !payload || !payload.length) {
         return null;
@@ -36,7 +36,7 @@ function CustomTooltip({ active, payload }) {
 
             <div className="pie-tooltip-value">
 
-                {room.consumption} kWh
+                {room.consumption} {unit}
 
             </div>
 
@@ -45,7 +45,7 @@ function CustomTooltip({ active, payload }) {
 }
 
 
-function PieChart({ data = [] }) {
+function PieChart({ data = [], unit = "kWh" }) {
 
     return (
 
@@ -85,7 +85,7 @@ function PieChart({ data = [] }) {
                     </Pie>
 
                     <Tooltip
-                        content={<CustomTooltip />}
+                        content={<CustomTooltip unit={unit} />}
                         isAnimationActive={false}
                         animationDuration={0}
                         cursor={false}

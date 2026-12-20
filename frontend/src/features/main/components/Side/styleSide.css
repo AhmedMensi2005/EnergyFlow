@@ -111,40 +111,6 @@
   font-size: 14px;
 }
 
-
-.export-btn {
-  align-self: center;
-  margin-top: auto;
-  margin-bottom: 15px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-
-  width: fit-content;
-  padding: 10px 20px;
-
-  background: var(--gradient-primary);
-  color: var(--text-white);
-
-  border: none;
-  border-radius: var(--radius-sm);
-
-  font-size: 13px;
-  font-weight: 600;
-
-  cursor: pointer;
-  transition: var(--transition);
-
-  box-shadow: var(--shadow-primary);
-}
-
-.export-btn:hover {
-  background: var(--gradient-hover);
-  transform: translateY(-1px);
-}
-
 /* ======================
    FOOTER
 ====================== */
@@ -162,6 +128,37 @@
   display: flex;
   align-items: center;
   gap: 12px;
+
+  flex: 1;
+  min-width: 0;
+
+  padding: 6px 8px;
+  margin-left: -8px;
+
+  border: none;
+  border-radius: 12px;
+
+  background: transparent;
+
+  font-family: inherit;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.user-section:hover {
+  background: var(--hover);
+}
+
+.user-section.active {
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.user-section.active .sidebar-avatar {
+  box-shadow:
+      0 0 0 3px rgba(16, 185, 129, 0.18);
 }
 
 /* Avatar */
@@ -190,6 +187,8 @@
   margin: 0;
   border: none;
   box-shadow: none;
+
+  min-width: 0;
 }
 
 .sidebar-user-name {
@@ -198,6 +197,10 @@
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-user-role {

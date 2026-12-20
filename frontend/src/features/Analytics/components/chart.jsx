@@ -13,12 +13,20 @@ import "./style.css";
 function ConsumptionChart({
     data = [],
     metric = "energy",
+    unit,
 }) {
 
-    const isEnergy = metric === "energy";
+    const METRICS = {
+        energy: { unit: "kWh", label: "Energy" },
+        power: { unit: "kW", label: "Power" },
+        price: { unit: "DT", label: "Cost" },
+    };
 
-    const unit = isEnergy ? "kWh" : "kW";
-    const label = isEnergy ? "Energy" : "Power";
+    const config = METRICS[metric] || METRICS.energy;
+
+    const chartUnit = unit || config.unit;
+
+    const label = config.label;
 
     return (
 
@@ -94,7 +102,7 @@ function ConsumptionChart({
                         fontSize: "13px",
                     }}
                     formatter={(value) => [
-                        `${value} ${unit}`,
+                        `${value} ${chartUnit}`,
                         label,
                     ]}
                     labelFormatter={(label) => label}

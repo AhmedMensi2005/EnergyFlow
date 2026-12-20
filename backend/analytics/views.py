@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.utils import timezone
-from django.db.models import Sum, Avg
+from django.db.models import Avg
 from django.db.models.functions import TruncHour, TruncDay, TruncWeek, TruncMonth
 
 from rest_framework.views import APIView
@@ -12,6 +12,90 @@ from rooms.models import Room
 from devices.models import Device, Measurement
 import requests
 
+from .energy import counter_energy
+from .pricing import (
+    average_price,
+    month_key,
+    month_start,
+    progressive_cost,
+)
+
+
+def _energy_before_window(start_date, months):
+    """Energy (kWh) already consumed before `start_date` inside each of the
+    given months, so progressive billing starts at the right tranche."""
+
+    priors = {}
+
+    for month in months:
+
+        if month is None:
+            continue
+
+        beginning = month_start(month)
+
+        if beginning >= start_date:
+            continue
+
+        energy = counter_energy(
+            Measurement.objects.filter(
+                timestamp__gte=beginning,
+                timestamp__lt=start_date,
+            ),
+            beginning,
+        )
+
+        priors[month_key(month)] = sum(energy.values()) / 1000.0
+
+    return priors
+
+
+def _monthly_totals(measurements, start_date):
+    """Returns ({month: kWh}, [month datetime]) for the given measurements."""
+
+    energies = counter_energy(
+        measurements,
+        start_date,
+        bucket=TruncMonth("timestamp"),
+    )
+
+    totals = {}
+    months = []
+
+    for (month,), energy in energies.items():
+
+        if month is None:
+            continue
+
+        totals[month_key(month)] = energy / 1000.0
+        months.append(month)
+
+    return totals, months
+
+
+def _monthly_costs(measurements, start_date):
+    """{month: progressive cost in TND} for the given measurements."""
+
+    totals, months = _monthly_totals(measurements, start_date)
+    priors = _energy_before_window(start_date, months)
+
+    return {
+        key: progressive_cost(energy, priors.get(key, 0.0))
+        for key, energy in totals.items()
+    }
+
+
+def _monthly_rates(measurements, start_date):
+    """{month: average TND/kWh} so a month's progressive cost can be spread
+    proportionally over the rooms / devices that consumed it."""
+
+    totals, months = _monthly_totals(measurements, start_date)
+    priors = _energy_before_window(start_date, months)
+
+    return {
+        key: average_price(energy, priors.get(key, 0.0))
+        for key, energy in totals.items()
+    }
 
 
 
@@ -45,8 +129,10 @@ class AnalyticsKPIAPIView(APIView):
 
         total_devices = Device.objects.count()
 
-        total_consumption = (measurements.aggregate(total=Sum("energy_delta"))["total"] or 0)
-
+        # Energy comes from the cumulative counter, in Wh.
+        total_consumption = sum(
+            counter_energy(measurements, start_date).values()
+        ) / 1000.0
 
         average_consumption = (
             total_consumption / total_devices
@@ -56,7 +142,27 @@ class AnalyticsKPIAPIView(APIView):
 
         on_devices = Device.objects.filter(last_operating_state="on").count()
 
-        average_power = (measurements.aggregate(average=Avg("power"))["average"] or 0)
+        # Mean of each reporting device's mean power, so devices that report
+        # more often do not dominate the average.
+        device_power = [
+            row["average"]
+            for row in measurements
+            .values("device_id")
+            .annotate(average=Avg("power"))
+            if row["average"] is not None
+        ]
+
+        average_power = (
+            sum(device_power) / len(device_power)
+            if device_power
+            else 0
+        )
+
+        # Progressive STEG tariff, month by month, so the cost stays exact
+        # even when the period spans several months.
+        total_cost = sum(
+            _monthly_costs(measurements, start_date).values()
+        )
 
         data = {
             "period": period,
@@ -69,6 +175,7 @@ class AnalyticsKPIAPIView(APIView):
             "averageConsumption": round(average_consumption,2),
             "activeDevices": on_devices,
             "averagePower": round(average_power,2),
+            "totalCost": round(total_cost,2),
         }
 
 
@@ -119,7 +226,7 @@ class ConsumptionAnalyticsAPIView(APIView):
         metric = request.query_params.get("metric", "energy")
 
         #verify
-        if (period not in self.PERIOD_CONFIG) or (metric not in ["energy", "power"]):
+        if (period not in self.PERIOD_CONFIG) or (metric not in ["energy", "power", "price"]):
             return Response(status=status.HTTP_400_BAD_REQUEST)
 
         config = self.PERIOD_CONFIG[period]
@@ -136,17 +243,24 @@ class ConsumptionAnalyticsAPIView(APIView):
 
         # Select metric aggregation
         if metric == "energy":
-            data = (
-                measurements
-                .values("period")
-                .annotate(
-                    value=Sum("energy_delta")
-                )
-                .order_by("period")
+            energies = counter_energy(
+                measurements,
+                start_date,
+                bucket=TruncFunction("timestamp"),
             )
 
-        else:
-            data = (
+            data = [
+                {
+                    "period": period_date,
+                    "value": energy / 1000.0,
+                }
+                for (period_date,), energy in energies.items()
+            ]
+
+            data.sort(key=lambda item: item["period"])
+
+        elif metric == "power":
+            data = list(
                 measurements
                 .values("period")
                 .annotate(
@@ -154,6 +268,44 @@ class ConsumptionAnalyticsAPIView(APIView):
                 )
                 .order_by("period")
             )
+
+        else:
+            # Progressive tariff: walk the buckets in chronological order and
+            # bill each kWh slice with the tranche reached inside its month.
+            energies = counter_energy(
+                measurements,
+                start_date,
+                bucket=TruncFunction("timestamp"),
+            )
+
+            data = [
+                {
+                    "period": period_date,
+                    "energy": energy / 1000.0,
+                }
+                for (period_date,), energy in energies.items()
+            ]
+
+            data.sort(key=lambda item: item["period"])
+
+            priors = _energy_before_window(
+                start_date,
+                [item["period"] for item in data if item["period"] is not None],
+            )
+
+            running = dict(priors)
+
+            for item in data:
+
+                energy_kwh = item.pop("energy")
+                key = month_key(item["period"])
+
+                item["value"] = progressive_cost(
+                    energy_kwh,
+                    running.get(key, 0.0),
+                )
+
+                running[key] = running.get(key, 0.0) + energy_kwh
 
         # -------------------------
         # Format response
@@ -185,7 +337,7 @@ class ConsumptionAnalyticsAPIView(APIView):
                     "date": label,
                     "value": round(
                         float(item["value"] or 0),
-                        2
+                        3 if metric == "price" else 2,
                     ),
                 }
             )
@@ -194,15 +346,17 @@ class ConsumptionAnalyticsAPIView(APIView):
         # Final response
         # -------------------------
 
+        units = {
+            "energy": "kWh",
+            "power": "kW",
+            "price": "DT",
+        }
+
         return Response(
             {
                 "period": period,
                 "metric": metric,
-                "unit": (
-                    "kWh"
-                    if metric == "energy"
-                    else "kW"
-                ),
+                "unit": units[metric],
                 "data": response_data,
             },
             status=status.HTTP_200_OK,
@@ -230,7 +384,7 @@ class TopDevicesAnalyticsAPIView(APIView):
                 {"error": "Invalid period"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if metric not in ["energy", "power"]:
+        if metric not in ["energy", "power", "price"]:
             return Response(
                 {"error": "Invalid metric"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -243,41 +397,92 @@ class TopDevicesAnalyticsAPIView(APIView):
         measurements = Measurement.objects.filter(timestamp__gte=start_date,timestamp__lte=end_date)
 
         if metric == "energy":
-            data = (
-                measurements
-                .values(
-                    "device__id",
-                    "device__name",
-                )
-                .annotate(
-                    value=Sum("energy_delta")
-                )
-                .order_by("-value")[:5]
+            totals = counter_energy(
+                measurements,
+                start_date,
+                group_fields=("device__id", "device__name"),
             )
+
+            data = [
+                {
+                    "id": device_id,
+                    "name": name,
+                    "value": energy / 1000.0,
+                }
+                for (device_id, name), energy in totals.items()
+            ]
             unit = "kWh"
 
+        elif metric == "price":
+            # Cost is progressive and household-wide, so each device gets its
+            # monthly kWh share at that month's average TND/kWh price.
+            rates = _monthly_rates(measurements, start_date)
+
+            totals = counter_energy(
+                measurements,
+                start_date,
+                bucket=TruncMonth("timestamp"),
+                group_fields=("device__id", "device__name"),
+            )
+
+            grouped = {}
+
+            for (device_id, name, month), energy in totals.items():
+                entry = grouped.setdefault(
+                    device_id,
+                    {
+                        "id": device_id,
+                        "name": name,
+                        "value": 0.0,
+                    },
+                )
+                entry["value"] += (
+                    energy / 1000.0
+                ) * rates.get(month_key(month), 0.0)
+
+            data = list(grouped.values())
+
+            unit = "DT"
+
         else:
-            data = (
+            rows = (
                 measurements
                 .values(
                     "device__id",
                     "device__name",
                 )
                 .annotate(
-                    value=Avg("power")
+                    value=Avg("power") / 1000.0
                 )
-                .order_by("-value")[:5]
             )
 
+            data = [
+                {
+                    "id": row["device__id"],
+                    "name": row["device__name"],
+                    "value": row["value"] or 0.0,
+                }
+                for row in rows
+            ]
+
             unit = "kW"
+
+        data = sorted(
+            data,
+            key=lambda entry: entry["value"],
+            reverse=True,
+        )[:5]
 
         response_data = []
 
         for item in data:
             response_data.append({
-                "id": item["device__id"],
-                "name": item["device__name"],
-                "consumption": round(float(item["value"] or 0), 2),
+                "id": item["id"],
+                "name": item["name"],
+                "consumption": round(
+                    float(item["value"] or 0),
+                    3 if metric == "price" else 2,
+                ),
             })
 
         return Response({
@@ -309,7 +514,7 @@ class TopRoomsAnalyticsAPIView(APIView):
                 {"error": "Invalid period"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if metric not in ["energy", "power"]:
+        if metric not in ["energy", "power", "price"]:
             return Response(
                 {"error": "Invalid metric"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -322,41 +527,90 @@ class TopRoomsAnalyticsAPIView(APIView):
         measurements = Measurement.objects.filter(timestamp__gte=start_date,timestamp__lte=end_date)
 
         if metric == "energy":
-            data = (
-                measurements
-                .values(
-                    "device__room__id",
-                    "device__room__name",
-                )
-                .annotate(
-                    value=Sum("energy_delta")
-                )
-                .order_by("-value")[:5]
+            totals = counter_energy(
+                measurements,
+                start_date,
+                group_fields=("device__room__id", "device__room__name"),
             )
+
+            data = [
+                {
+                    "id": room_id,
+                    "name": name,
+                    "value": energy / 1000.0,
+                }
+                for (room_id, name), energy in totals.items()
+            ]
             unit = "kWh"
 
+        elif metric == "price":
+            rates = _monthly_rates(measurements, start_date)
+
+            totals = counter_energy(
+                measurements,
+                start_date,
+                bucket=TruncMonth("timestamp"),
+                group_fields=("device__room__id", "device__room__name"),
+            )
+
+            grouped = {}
+
+            for (room_id, name, month), energy in totals.items():
+                entry = grouped.setdefault(
+                    room_id,
+                    {
+                        "id": room_id,
+                        "name": name,
+                        "value": 0.0,
+                    },
+                )
+                entry["value"] += (
+                    energy / 1000.0
+                ) * rates.get(month_key(month), 0.0)
+
+            data = list(grouped.values())
+
+            unit = "DT"
+
         else:
-            data = (
+            rows = (
                 measurements
                 .values(
                     "device__room__id",
                     "device__room__name",
                 )
                 .annotate(
-                    value=Avg("power")
+                    value=Avg("power") / 1000.0
                 )
-                .order_by("-value")[:5]
             )
+
+            data = [
+                {
+                    "id": row["device__room__id"],
+                    "name": row["device__room__name"],
+                    "value": row["value"] or 0.0,
+                }
+                for row in rows
+            ]
             unit = "kW"
+
+        data = sorted(
+            data,
+            key=lambda entry: entry["value"],
+            reverse=True,
+        )[:5]
 
         response_data = []
 
         for item in data:
 
             response_data.append({
-                "id": item["device__room__id"],
-                "name": item["device__room__name"],
-                "consumption": round(float(item["value"] or 0), 2),
+                "id": item["id"],
+                "name": item["name"],
+                "consumption": round(
+                    float(item["value"] or 0),
+                    3 if metric == "price" else 2,
+                ),
             })
 
         return Response({
@@ -389,7 +643,7 @@ class RoomDistributionAnalyticsAPIView(APIView):
                 {"error": "Invalid period"},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        if metric not in ["energy", "power"]:
+        if metric not in ["energy", "power", "price"]:
             return Response(
                 {"error": "Invalid metric"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -401,33 +655,79 @@ class RoomDistributionAnalyticsAPIView(APIView):
         measurements = Measurement.objects.filter(timestamp__gte=start_date,timestamp__lte=end_date)
 
         if metric == "energy":
-            data = (
-                measurements
-                .values(
-                    "device__room__id",
-                    "device__room__name",
-                )
-                .annotate(
-                    value=Sum("energy_delta")
-                )
-                .order_by("-value")
+            totals = counter_energy(
+                measurements,
+                start_date,
+                group_fields=("device__room__id", "device__room__name"),
             )
+
+            data = [
+                {
+                    "id": room_id,
+                    "name": name,
+                    "value": energy / 1000.0,
+                }
+                for (room_id, name), energy in totals.items()
+            ]
             unit = "kWh"
 
+        elif metric == "price":
+            rates = _monthly_rates(measurements, start_date)
+
+            totals = counter_energy(
+                measurements,
+                start_date,
+                bucket=TruncMonth("timestamp"),
+                group_fields=("device__room__id", "device__room__name"),
+            )
+
+            grouped = {}
+
+            for (room_id, name, month), energy in totals.items():
+                entry = grouped.setdefault(
+                    room_id,
+                    {
+                        "id": room_id,
+                        "name": name,
+                        "value": 0.0,
+                    },
+                )
+                entry["value"] += (
+                    energy / 1000.0
+                ) * rates.get(month_key(month), 0.0)
+
+            data = list(grouped.values())
+
+            unit = "DT"
+
         else:
-            data = (
+            rows = (
                 measurements
                 .values(
                     "device__room__id",
                     "device__room__name",
                 )
                 .annotate(
-                    value=Avg("power")
+                    value=Avg("power") / 1000.0
                 )
-                .order_by("-value")
             )
 
+            data = [
+                {
+                    "id": row["device__room__id"],
+                    "name": row["device__room__name"],
+                    "value": row["value"] or 0.0,
+                }
+                for row in rows
+            ]
+
             unit = "kW"
+
+        data = sorted(
+            data,
+            key=lambda entry: entry["value"],
+            reverse=True,
+        )
 
         response_data = []
 
@@ -447,9 +747,12 @@ class RoomDistributionAnalyticsAPIView(APIView):
         for index, item in enumerate(data):
 
             response_data.append({
-                "id": item["device__room__id"],
-                "name": item["device__room__name"],
-                "consumption": round(float(item["value"] or 0),2),
+                "id": item["id"],
+                "name": item["name"],
+                "consumption": round(
+                    float(item["value"] or 0),
+                    3 if metric == "price" else 2,
+                ),
                 "color": colors[index % len(colors)],
             })
 

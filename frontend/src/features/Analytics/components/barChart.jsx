@@ -13,6 +13,8 @@ import "./style.css";
 function ConsumptionBarChart({
     data,
     dataKey = "consumption",
+    unit = "kWh",
+    label = "Consumption",
 }) {
 
     return (
@@ -65,8 +67,8 @@ function ConsumptionBarChart({
                             fill: "rgba(37, 99, 235, 0.04)",
                         }}
                         formatter={(value) => [
-                            `${value} kWh`,
-                            "Consumption",
+                            `${value} ${unit}`,
+                            label,
                         ]}
                     />
 
