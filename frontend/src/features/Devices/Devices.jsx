@@ -32,8 +32,8 @@ function Devices() {
     const [selectedDevice, setSelectedDevice] = useState();
 
 
-    const loadData = async () => {
-        setLoading(true);
+    const loadData = async (silent = false) => {
+        if (!silent) setLoading(true);
 
         try {
             const ordering =
@@ -62,7 +62,7 @@ function Devices() {
             console.error(error);
 
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
 
@@ -129,6 +129,7 @@ function Devices() {
                             <DeviceItem
                                 key={device.id}
                                 device={device}
+                                onRefresh={() => loadData(true)}
 
                                 onEdit={(device) => {
                                     setSelectedDevice(device);
@@ -150,7 +151,7 @@ function Devices() {
                 <DeviceFormModal
                     device={selectedDevice}
                     onClose={() => setShowModal(false)}
-                    onSaved={loadData}
+                    onSaved={() => loadData()}
                 />
             )}
 

@@ -65,6 +65,37 @@ def callback(request):
 
 
 @csrf_exempt
+def update_pat(request):
+    if request.method != "PUT":
+        return JsonResponse({"error": "Method not allowed."}, status=405)
+
+    try:
+        body = json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON."}, status=400)
+
+    if not isinstance(body, dict):
+        return JsonResponse({"error": "Invalid JSON."}, status=400)
+
+    pat = (body.get("pat") or "").strip()
+    if not pat:
+        return JsonResponse({"error": "Missing PAT."}, status=400)
+
+    integration, _ = SmartThingsIntegration.objects.get_or_create(
+        id=1,
+        defaults={
+            "access_token": "",
+            "refresh_token": "",
+            "expires_at": timezone.now(),
+        },
+    )
+    integration.pat = pat
+    integration.save()
+
+    return JsonResponse({"status": "ok"})
+
+
+@csrf_exempt
 def smartthings_webhook(request):
     body = json.loads(request.body)
 

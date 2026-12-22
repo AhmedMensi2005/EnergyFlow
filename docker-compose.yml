@@ -47,6 +47,12 @@ services:
 
     restart: unless-stopped
 
+    environment:
+      ST_AUTH_FILE: /app/auth/st_auth.json
+
+    volumes:
+      - ./scheduler:/app/auth
+
     env_file:
       - .env
 

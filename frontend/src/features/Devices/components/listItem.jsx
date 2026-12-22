@@ -20,7 +20,8 @@ const chipGroups = [
         field: "mode",
         measurementField: "mode",
         fallback: "auto",
-        options: ["auto", "cool", "heat", "dry", "fan"],
+        options: ["auto", "cool", "heat", "dry", "wind"],
+        labels: { wind: "fan" },
     },
     {
         label: "Fan speed",
@@ -100,16 +101,19 @@ function DeviceItem({ device, onEdit, onRefresh }) {
         };
     }, []);
 
+    const normalizeMode = (value) =>
+        value === "fan" ? "wind" : value || "auto";
+
     const getSavedValues = () => ({
-        power: device.last_operating_state?.toLowerCase() === "on",
+        power: powerState,
         target_temperature:
-            device.measurement?.target_temperature ??
-            device.measurement?.temperature ??
+            measurement.target_temperature ??
+            measurement.temperature ??
             24,
-        mode: device.measurement?.mode ?? "auto",
-        fan_speed: device.measurement?.fan_mode ?? "auto",
+        mode: normalizeMode(measurement.mode),
+        fan_speed: measurement.fan_mode ?? "auto",
         fan_oscillation_mode:
-            device.measurement?.swing_mode ?? "fixed",
+            measurement.swing_mode ?? "fixed",
     });
 
     const clearPendingTimer = () => {
@@ -246,7 +250,7 @@ function DeviceItem({ device, onEdit, onRefresh }) {
         pendingChanges.power ?? powerState;
 
     const savedValues = {
-        mode: measurement.mode ?? "auto",
+        mode: normalizeMode(measurement.mode),
         fan_speed: measurement.fan_mode ?? "auto",
         fan_oscillation_mode: measurement.swing_mode ?? "fixed",
     };
@@ -386,7 +390,7 @@ function DeviceItem({ device, onEdit, onRefresh }) {
                                             onControl(group.field, option)
                                         }
                                     >
-                                        {option}
+                                        {group.labels?.[option] ?? option}
                                     </button>
                                 ))}
                             </div>

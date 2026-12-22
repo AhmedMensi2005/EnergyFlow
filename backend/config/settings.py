@@ -22,6 +22,9 @@ SMARTTHINGS_TOKEN = os.getenv("SMARTTHINGS_TOKEN")
 SMARTTHINGS_CLIENT_ID = os.getenv("SMARTTHINGS_CLIENT_ID")
 SMARTTHINGS_CLIENT_SECRET = os.getenv("SMARTTHINGS_CLIENT_SECRET")
 SMARTTHINGS_REDIRECT_URI = os.getenv("SMARTTHINGS_REDIRECT_URI")
+SMARTTHINGS_OAUTH = os.getenv(
+    "SMARTTHINGS_OAUTH", os.getenv("OAUTH", "false")
+).strip().lower() in ("1", "true", "yes", "on")
 #------------------------------------------------------------
 
 

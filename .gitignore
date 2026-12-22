@@ -3,3 +3,6 @@ frontend/node_modules/
 __pycache__/
 *.pyc
 .env
+.st_profile/
+st_auth.json
+token.txt
