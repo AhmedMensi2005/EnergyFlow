@@ -9,6 +9,8 @@ class SmartThingsIntegration(models.Model):
 
     expires_at = models.DateTimeField()
 
+    pat = models.TextField(blank=True, default="")
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     updated_at = models.DateTimeField(auto_now=True)

@@ -9,7 +9,7 @@ from rest_framework.permissions import AllowAny
 import csv
 import json
 
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.utils.dateparse import parse_datetime
 
 from openpyxl import Workbook
@@ -211,17 +211,24 @@ class DeviceMeasurementsAPIView(APIView):
     
 class LatestDeviceMeasurementAPIView(APIView):
 
-    def get(self, request, id):
-        measurement = get_object_or_404(
-            Measurement.objects.filter(device_id=id).order_by("-timestamp")
+    def _get_latest(self, id):
+        measurement = (
+            Measurement.objects
+            .filter(device_id=id)
+            .order_by("-timestamp")
+            .first()
         )
+        if measurement is None:
+            raise Http404("Measurement not found.")
+        return measurement
+
+    def get(self, request, id):
+        measurement = self._get_latest(id)
         serializer = MeasurementSerializer(measurement)
         return Response(serializer.data)
 
     def put(self, request, id):
-        measurement = get_object_or_404(
-            Measurement.objects.filter(device_id=id).order_by("-timestamp")
-        )
+        measurement = self._get_latest(id)
 
         serializer = MeasurementSerializer(
             measurement,

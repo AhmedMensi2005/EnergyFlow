@@ -18,11 +18,25 @@ def import_devices():
         print(r.text)
     except Exception as e:
         print(e)
-        
+
+
+def refresh_pat():
+    print("Refreshing SmartThings PAT...")
+
+    try:
+        import smartthings_pat
+
+        token = smartthings_pat.run_once()
+        if token:
+            print("SmartThings PAT updated")
+    except Exception as e:
+        print(f"PAT refresh failed: {e}")
 
 
 scheduler = BlockingScheduler()
 scheduler.add_job(import_devices, "interval", minutes=10)
+scheduler.add_job(refresh_pat, "interval", hours=23)
 print("Scheduler started")
+refresh_pat()
 import_devices()
 scheduler.start()

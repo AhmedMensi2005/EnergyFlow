@@ -15,15 +15,26 @@ class SmartThingsClient:
 
     def __init__(self):
         self.integration = SmartThingsIntegration.objects.first()
+        self.use_oauth = settings.SMARTTHINGS_OAUTH
+
         if not self.integration:
+            if self.use_oauth:
+                raise SmartThingsAuthError(
+                    "No SmartThings connection found. Connect via "
+                    "/api/integrations/smartthings/login/ first."
+                )
             raise SmartThingsAuthError(
-                "No SmartThings connection found. Connect via "
-                "/api/integrations/smartthings/login/ first."
+                "No SmartThings PAT found. Run the scheduler PAT scraper first."
             )
 
-        # Refresh proactively, 10 min before real expiry
-        if timezone.now() >= self.integration.expires_at - timezone.timedelta(minutes=10):
-            self._refresh()
+        if self.use_oauth:
+            # Refresh proactively, 10 min before real expiry
+            if timezone.now() >= self.integration.expires_at - timezone.timedelta(minutes=10):
+                self._refresh()
+        elif not self.integration.pat:
+            raise SmartThingsAuthError(
+                "No SmartThings PAT found. Run the scheduler PAT scraper first."
+            )
 
     def _refresh(self):
         response = requests.post(
@@ -49,8 +60,9 @@ class SmartThingsClient:
 
     @property
     def headers(self):
+        token = self.integration.access_token if self.use_oauth else self.integration.pat
         return {
-            "Authorization": f"Bearer {self.integration.access_token}",
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
 

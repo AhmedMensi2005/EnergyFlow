@@ -180,12 +180,16 @@ class SmartThingsControlService:
 
         mode = str(mode).lower()
 
+        # The UI calls this mode "fan", SmartThings calls it "wind".
+        if mode == "fan":
+            mode = "wind"
+
         allowed_modes = [
             "cool",
             "heat",
             "auto",
             "dry",
-            "fan",
+            "wind",
         ]
 
         if mode not in allowed_modes:
