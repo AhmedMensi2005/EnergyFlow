@@ -1,10 +1,11 @@
 import api from "./api"
 
-export const getDevices = async ({search = "",ordering = "",} = {}) => {
+export const getDevices = async ({search = "",ordering = "",status = "",} = {}) => {
     const response = await api.get("devices/", {
         params: {
             search,
             ordering,
+            status,
         },
     });
     return response.data;

@@ -68,6 +68,19 @@ class DeviceListAPIView(APIView):
             )
 
         # --------------------------------
+        # Status filter
+        # --------------------------------
+
+        status_filter = request.query_params.get("status")
+
+        if status_filter in (
+            Device.Status.ACTIVE,
+            Device.Status.INACTIVE,
+        ):
+
+            devices = devices.filter(status=status_filter)
+
+        # --------------------------------
         # Sort
         # --------------------------------
 

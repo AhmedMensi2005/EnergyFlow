@@ -73,6 +73,28 @@
    SORT
 ========================== */
 
+.header-actions{
+    display:flex;
+    align-items:center;
+    gap:20px;
+}
+
+.status-filter-container{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.status-select{
+    min-width:130px;
+}
+
+.status-menu{
+    left:46px;
+    width:130px;
+}
+
 .sort-container{
     position:relative;
     display:flex;
@@ -546,8 +568,8 @@
 }
 
 .device-ac-foot .device-ac-status {
-    grid-column: 2;
-    justify-self: center;
+    grid-column: 3;
+    justify-self: end;
     text-transform: capitalize;
 }
 
@@ -556,16 +578,12 @@
     white-space: nowrap;
 }
 
-.device-ac-status-active {
+.device-ac-foot .device-ac-status-active {
     color: var(--success);
 }
 
-.device-ac-status-inactive {
+.device-ac-foot .device-ac-status-inactive {
     color: var(--error);
-}
-
-.device-ac-status-maintenance {
-    color: var(--warning);
 }
 
 /* ==========================================

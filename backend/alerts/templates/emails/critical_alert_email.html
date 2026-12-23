@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+</head>
+<body style="font-family:Arial;background:#f8fafc;padding:40px;">
+<div style="
+max-width:600px;
+margin:auto;
+background:white;
+padding:40px;
+border-radius:16px;
+box-shadow:0 10px 30px rgba(0,0,0,.08);
+">
+<div style="
+display:inline-block;
+margin-bottom:16px;
+padding:6px 12px;
+border-radius:999px;
+background:#fef2f2;
+color:#dc2626;
+font-size:12px;
+font-weight:bold;
+text-transform:uppercase;
+letter-spacing:.04em;
+">
+Critical alert
+</div>
+
+<h2 style="margin:0 0 12px;color:#111827;">
+{{ title }}
+</h2>
+
+<div style="
+margin:0 0 20px;
+padding:16px;
+border-radius:12px;
+background:#fef2f2;
+color:#7f1d1d;
+font-size:14px;
+line-height:1.6;
+white-space:pre-line;
+">{{ message }}</div>
+
+<table style="width:100%;border-collapse:collapse;margin:0 0 24px;font-size:13px;color:#374151;">
+{% if rule_name %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Rule</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ rule_name }}</td>
+</tr>
+{% endif %}
+{% if device_name %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Device</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ device_name }}</td>
+</tr>
+{% endif %}
+{% if room_name %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Room</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ room_name }}</td>
+</tr>
+{% endif %}
+{% if current_value is not None %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Current value</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ current_value }}</td>
+</tr>
+{% endif %}
+{% if threshold_value is not None %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Threshold</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ threshold_value }}</td>
+</tr>
+{% endif %}
+{% if created_at %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;">Triggered</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ created_at }}</td>
+</tr>
+{% endif %}
+</table>
+
+{% if grouped_devices %}
+<h3 style="margin:0 0 10px;color:#111827;font-size:15px;">
+Affected devices
+</h3>
+<table style="width:100%;border-collapse:collapse;margin:0 0 24px;font-size:13px;color:#374151;">
+{% for room, devices in grouped_devices.items %}
+<tr>
+<td style="padding:8px 0;color:#6b7280;vertical-align:top;">{{ room }}</td>
+<td style="padding:8px 0;text-align:right;font-weight:bold;">{{ devices|join:", " }}</td>
+</tr>
+{% endfor %}
+</table>
+{% endif %}
+
+<p style="text-align:center;margin:30px 0 0;">
+<a
+href="{{ frontend_url }}"
+style="
+background:#dc2626;
+padding:12px 24px;
+border-radius:10px;
+text-decoration:none;
+color:white;
+font-weight:bold;
+display:inline-block;
+"
+>
+Open EnergyFlow
+</a>
+</p>
+
+<p style="margin:24px 0 0;color:#6b7280;font-size:12px;">
+You are receiving this email because critical alert emails are enabled in EnergyFlow settings.
+</p>
+</div>
+</body>
+</html>

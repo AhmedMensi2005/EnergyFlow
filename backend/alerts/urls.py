@@ -7,6 +7,7 @@ from .views import (
     AlertRuleListCreateView,
     AlertRuleDetailView,
     AlertHeatmapView,
+    AlertSettingsView,
     UnsolvedAlertsAPIView,
     NotificationListView,
     NotificationReadView,
@@ -29,6 +30,12 @@ urlpatterns = [
         "<int:pk>/",
         AlertDetailView.as_view(),
         name="alert-detail"
+    ),
+
+    path(
+        "settings/",
+        AlertSettingsView.as_view(),
+        name="alert-settings"
     ),
 
     path(

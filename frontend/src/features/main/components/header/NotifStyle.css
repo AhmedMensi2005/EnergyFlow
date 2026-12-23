@@ -170,14 +170,14 @@
 
 
 /* =====================================================
-   UNREAD
+   NEW ALERTS
 ===================================================== */
 
-.notification-item.unread {
+.notification-item.new {
     background: var(--hover);
 }
 
-.notification-item.unread:hover {
+.notification-item.new:hover {
     background: rgba(16, 185, 129, 0.14);
 }
 
@@ -256,7 +256,7 @@
 
     border-radius: 50%;
 
-    background: var(--error);
+    background: var(--success);
 }
 
 

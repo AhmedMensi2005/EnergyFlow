@@ -21,6 +21,9 @@ function Devices() {
     const [sort, setSort] = useState("name");
     const [sortSens, setSortSens] = useState("Ascendent");
 
+    // status filter
+    const [statusFilter, setStatusFilter] = useState("active");
+
     // status menu
     const [openedStatus, setOpenedStatus] = useState(null);
 
@@ -44,6 +47,7 @@ function Devices() {
             const devicesData = await getDevices({
                 search,
                 ordering,
+                status: statusFilter === "all" ? "" : statusFilter,
             });
 
             const measurementsData = await getLatestMeasurements();
@@ -69,7 +73,7 @@ function Devices() {
 
     useEffect(() => {
         loadData();
-    }, [search, sort, sortSens]);
+    }, [search, sort, sortSens, statusFilter]);
 
 
     const updateStatus = async (device, status) => {
@@ -114,6 +118,8 @@ function Devices() {
                 setSort={setSort}
                 sortSens={sortSens}
                 setSortSens={setSortSens}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
             />
 
             {/* Only the content below the header loads */}

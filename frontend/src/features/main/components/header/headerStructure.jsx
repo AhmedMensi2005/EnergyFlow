@@ -48,13 +48,18 @@ export default function HeaderStructure({
             const response =
                 await getNotifications();
 
+            const items =
+                response.notifications || [];
+
             setNotifications(
-                response.notifications || []
+                items
             );
 
             setUnreadCount(
                 response.unread_count || 0
             );
+
+            return items;
 
         } catch (error) {
 
@@ -62,6 +67,8 @@ export default function HeaderStructure({
                 "Error loading notifications:",
                 error
             );
+
+            return null;
 
         }
     };
@@ -152,7 +159,11 @@ export default function HeaderStructure({
             return;
         }
 
-        const unread = notifications.filter(
+        const latestNotifications = await loadNotifications();
+
+        const unread = (
+            latestNotifications || notifications
+        ).filter(
             (item) => !item.is_read
         );
 

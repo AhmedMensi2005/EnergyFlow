@@ -44,6 +44,11 @@ const AlertCard = ({
 
     const severity = alert.severity || "medium";
     const status = alert.status || "new";
+    const affectedDevices = alert.affected_devices || [];
+    const hasMultipleDevices = affectedDevices.length > 1;
+    const whereText = hasMultipleDevices
+        ? `${affectedDevices.length} devices`
+        : `${alert.device_name || "Unknown device"}${alert.room_name ? ` · ${alert.room_name}` : ""}`;
 
 
     return (
@@ -66,8 +71,7 @@ const AlertCard = ({
                 <div className="alert-card-header">
                     <h3>{alert.title}</h3>
                     <span className="alert-card-where">
-                        {alert.device_name || "Unknown device"}
-                        {alert.room_name ? ` · ${alert.room_name}` : ""}
+                        {whereText}
                     </span>
                     <span className={`severity-badge ${severity}`}>
                         {severity}

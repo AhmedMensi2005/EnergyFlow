@@ -6,6 +6,11 @@ from rooms.models import Room
 
 class AlertRule(models.Model):
 
+    class RuleType(models.TextChoices):
+        THRESHOLD = "threshold", "Threshold"
+        MAX_DURATION = "max_duration", "Max operating duration"
+        SHUTDOWN_TIME = "shutdown_time", "Shutdown time"
+
     class Metric(models.TextChoices):
         POWER = "power", "Power"
         ENERGY_TOTAL = "energy_total", "Energy Total"
@@ -31,17 +36,37 @@ class AlertRule(models.Model):
 
     name = models.CharField(max_length=150)
 
+    rule_type = models.CharField(
+        max_length=30,
+        choices=RuleType.choices,
+        default=RuleType.THRESHOLD
+    )
+
     metric = models.CharField(
         max_length=50,
-        choices=Metric.choices
+        choices=Metric.choices,
+        default=Metric.POWER
     )
 
     condition = models.CharField(
         max_length=5,
-        choices=Condition.choices
+        choices=Condition.choices,
+        default=Condition.GREATER_THAN
     )
 
-    threshold = models.FloatField()
+    threshold = models.FloatField(
+        default=0
+    )
+
+    shutdown_time = models.TimeField(
+        null=True,
+        blank=True
+    )
+
+    start_time = models.TimeField(
+        null=True,
+        blank=True
+    )
 
     severity = models.CharField(
         max_length=20,
@@ -129,6 +154,11 @@ class Alert(models.Model):
 
     message = models.TextField()
 
+    affected_devices = models.JSONField(
+        default=list,
+        blank=True
+    )
+
     current_value = models.FloatField(
         null=True,
         blank=True
@@ -151,6 +181,10 @@ class Alert(models.Model):
     read_at = models.DateTimeField(
         null=True,
         blank=True
+    )
+
+    email_sent = models.BooleanField(
+        default=False
     )
 
     # ========================================================
@@ -191,4 +225,22 @@ class Alert(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class AlertSettings(models.Model):
+
+    critical_email_enabled = models.BooleanField(
+        default=False
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        verbose_name = "Alert settings"
+        verbose_name_plural = "Alert settings"
+
+    def __str__(self):
+        return "Alert settings"
 

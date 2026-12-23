@@ -94,7 +94,8 @@ function NotificationDropdown({
                     notifications.map(
                         (notification) => {
 
-                            const unread = !notification.is_read;
+                            const isNew =
+                                notification.status === "new";
 
                             return (
 
@@ -102,8 +103,8 @@ function NotificationDropdown({
                                     type="button"
                                     key={notification.id}
                                     className={`notification-item ${
-                                        unread
-                                            ? "unread"
+                                        isNew
+                                            ? "new"
                                             : ""
                                     }`}
                                     onClick={() =>
@@ -121,7 +122,7 @@ function NotificationDropdown({
                                                 {notification.title || "Alert"}
                                             </strong>
 
-                                            {unread && (
+                                            {isNew && (
                                                 <span className="notification-unread-dot" />
                                             )}
 
