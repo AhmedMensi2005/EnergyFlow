@@ -5,7 +5,7 @@ import api from "./api";
 export const login = async (email, password) => {
 
     const response = await api.post(
-        "/auth/login/",
+        `/auth/login/`,
         {
             email,
             password,
@@ -46,7 +46,7 @@ export const logout = () => {
 export const forgotPassword = async (email) => {
 
     const response = await api.post(
-        "/auth/forgot-password/",
+        `/auth/forgot-password/`,
         {
             email,
         }
@@ -85,7 +85,7 @@ export const createAccount = async(data)=>{
 
     const response = await api.post(
 
-        "/users/create-account/",
+        `/users/create-account/`,
 
         data
 

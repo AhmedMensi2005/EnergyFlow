@@ -21,7 +21,7 @@ const readStoredUser = () => {
 };
 
 
-export default function Header({label, activePage, setActivePage}) {
+export default function Header({label, activePage, setActivePage, menuOpen, onMenuClick}) {
 
     const [user, setUser] = useState(readStoredUser);
 
@@ -63,6 +63,8 @@ export default function Header({label, activePage, setActivePage}) {
             setActivePage={setActivePage}
             avatar={initials}
             user={user}
+            menuOpen={menuOpen}
+            onMenuClick={onMenuClick}
         />
 
     );

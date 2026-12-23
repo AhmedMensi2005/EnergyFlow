@@ -5,6 +5,7 @@ import {
     FiBell,
     FiLink2,
     FiUser,
+    FiMenu,
 } from "react-icons/fi";
 
 import NotificationDropdown from "./NotificationDropdown";
@@ -20,6 +21,8 @@ export default function HeaderStructure({
     setActivePage,
     avatar = "?",
     user = null,
+    menuOpen = false,
+    onMenuClick,
 }) {
 
     const [notifications, setNotifications] =
@@ -226,6 +229,19 @@ export default function HeaderStructure({
                 ================================================= */}
 
                 <div className="header-left">
+
+                    <button
+                        type="button"
+                        className="menu-icon-btn menu-toggle"
+                        aria-label="Open menu"
+                        aria-controls="main-menu"
+                        aria-expanded={menuOpen}
+                        onClick={onMenuClick}
+                    >
+
+                        <FiMenu />
+
+                    </button>
 
                     <div className="menu-title-box">
 

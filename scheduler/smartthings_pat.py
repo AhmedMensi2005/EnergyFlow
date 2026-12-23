@@ -29,6 +29,7 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
+from playwright.sync_api import Error as PWError
 from playwright.sync_api import TimeoutError as PWTimeout
 from playwright.sync_api import sync_playwright
 
@@ -62,6 +63,24 @@ SCOPES = [
 ]
 
 
+# Page text in English and French (SmartThings follows the account/browser language).
+GENERATE_TOKEN_TEXT = re.compile(
+    r"generate new token"
+    r"|(g[ée]n[ée]rer|cr[ée]er)\s+(un\s+|le\s+)?(nouveau\s+)?(jeton|token)",
+    re.I,
+)
+
+# Tried in order inside the confirmation dialog.
+CONFIRM_LABELS = [
+    r"delete|supprimer",
+    r"remove|retirer",
+    r"revoke|r[ée]voquer",
+    r"confirm",  # also matches "Confirmer"
+    r"^\s*(yes|oui)\b",
+    r"^\s*ok\s*$",
+]
+
+
 def oauth_enabled():
     value = os.getenv("SMARTTHINGS_OAUTH", os.getenv("OAUTH", "false"))
     return value.strip().lower() in ("1", "true", "yes", "on")
@@ -80,9 +99,7 @@ class LoginRequiredError(RuntimeError):
 
 
 def is_logged_in(page):
-    return on_tokens_page(page) and page.get_by_text(
-        re.compile(r"generate new token", re.I)
-    ).count() > 0
+    return on_tokens_page(page) and page.get_by_text(GENERATE_TOKEN_TEXT).count() > 0
 
 
 def ensure_logged_in(page, headed=False):
@@ -94,9 +111,7 @@ def ensure_logged_in(page, headed=False):
 
     # The page can finish loading before React renders the tokens UI.
     try:
-        page.get_by_text(
-            re.compile(r"generate new token", re.I)
-        ).first.wait_for(timeout=10000)
+        page.get_by_text(GENERATE_TOKEN_TEXT).first.wait_for(timeout=10000)
     except PWTimeout:
         pass
 
@@ -132,6 +147,9 @@ TOKEN_DELETE_SELECTOR = ", ".join([
     'button:has-text("Delete")',
     'button:has-text("Remove")',
     'button:has-text("Revoke")',
+    'button:has-text("Supprimer")',
+    'button:has-text("Retirer")',
+    'button:has-text("Révoquer")',
 ])
 
 CONFIRM_DELETE_SELECTORS = [
@@ -175,7 +193,7 @@ def _find_confirm_delete_button(page, timeout_ms=3000):
                 container = modal.nth(i)
                 if not container.is_visible():
                     continue
-                for label in [r"delete", r"remove", r"revoke", r"confirm", r"yes", r"ok"]:
+                for label in CONFIRM_LABELS:
                     button = container.get_by_role(
                         "button", name=re.compile(label, re.I)
                     )

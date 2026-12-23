@@ -1,4 +1,4 @@
-apscheduler
-python-dotenv
-requests
-playwright
+apscheduler==3.11.4
+python-dotenv==1.2.4
+requests==2.34.2
+playwright==1.66.1

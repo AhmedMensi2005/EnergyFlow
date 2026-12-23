@@ -21,7 +21,15 @@ services:
   backend:
     build: ./backend
 
-    command: python manage.py runserver 0.0.0.0:8000
+    # Apply pending migrations first: the scheduler needs the current tables.
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('localhost', 8000), 3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
     volumes:
       - ./backend:/app
@@ -43,7 +51,7 @@ services:
 
     depends_on:
       backend:
-        condition: service_started
+        condition: service_healthy
 
     restart: unless-stopped
 
