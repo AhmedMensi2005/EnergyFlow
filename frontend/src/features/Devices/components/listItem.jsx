@@ -236,7 +236,10 @@ function DeviceItem({ device, onEdit, onRefresh }) {
         schedulePendingChanges();
     };
 
-    const status = (device.status || "inactive").toLowerCase();
+    const status =
+        (device.status || "inactive").toLowerCase() === "active"
+            ? "active"
+            : "inactive";
 
     const savedTargetTemp =
         measurement.target_temperature ??

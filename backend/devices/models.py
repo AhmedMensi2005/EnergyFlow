@@ -14,7 +14,6 @@ class Device(TimeStampedModel):
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
         INACTIVE = "inactive", "Inactive"
-        MAINTENANCE = "maintenance", "Under maintenance"
     class Category(models.TextChoices):
         AIR_CONDITIONER = "air_conditioner", "Air Conditioner"
 

@@ -63,6 +63,26 @@ export const deleteAlertRule = async (id) => {
 };
 
 
+// ===============================
+// ALERT SETTINGS
+// ===============================
+
+export const getAlertSettings = async () => {
+    const response = await api.get("/alerts/settings/");
+
+    return response.data;
+};
+
+export const updateAlertSettings = async (data) => {
+    const response = await api.patch(
+        "/alerts/settings/",
+        data
+    );
+
+    return response.data;
+};
+
+
 export const getAlertHeatmap = async (month) => {
     const response = await api.get(`/alerts/heatmap/`, {
         params: {

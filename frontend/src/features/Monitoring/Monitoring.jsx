@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import DeviceCard from "./components/DeviceCard";
+import DevicesHeader from "../Devices/components/header";
 import LoadingSpinner from "../../shared/LoadingSpinner/LoadingSpinner";
 
 import "./Monitoring.css";
@@ -17,12 +18,27 @@ export default function Monitoring() {
     const [devices, setDevices] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    // header controls
+    const [search, setSearch] = useState("");
+    const [sort, setSort] = useState("name");
+    const [sortSens, setSortSens] = useState("Ascendent");
+    const [statusFilter, setStatusFilter] = useState("active");
+
 
     const loadData = async () => {
         setLoading(true);
 
         try {
-            const devicesData = await getDevices();
+            const ordering =
+                sortSens === "Ascendent"
+                    ? sort
+                    : `-${sort}`;
+
+            const devicesData = await getDevices({
+                search,
+                ordering,
+                status: statusFilter === "all" ? "" : statusFilter,
+            });
             const measurementsData = await getLatestMeasurements();
 
             const mergedDevices = await Promise.all(
@@ -59,34 +75,49 @@ export default function Monitoring() {
 
     useEffect(() => {
         loadData();
-    }, []);
+    }, [search, sort, sortSens, statusFilter]);
 
 
     return (
         <div className="monitoring-page">
 
-            <div className="fade-top"></div>
+            <DevicesHeader
+                search={search}
+                setSearch={setSearch}
+                sort={sort}
+                setSort={setSort}
+                sortSens={sortSens}
+                setSortSens={setSortSens}
+                statusFilter={statusFilter}
+                setStatusFilter={setStatusFilter}
+            />
 
-            {loading ? (
-                <div className="monitoring-loading">
-                    <LoadingSpinner text="Loading monitoring data..." />
-                </div>
-            ) : (
-                <div className="devices-container-cards">
+            <div className="monitoring-content">
 
-                    {devices.map((device) => (
-                        <DeviceCard
-                            key={device.id}
-                            device={device}
-                            measurement={device.measurement}
-                            chartData={device.chart}
-                        />
-                    ))}
+                <div className="fade-top"></div>
 
-                </div>
-            )}
+                {loading ? (
+                    <div className="monitoring-loading">
+                        <LoadingSpinner text="Loading monitoring data..." />
+                    </div>
+                ) : (
+                    <div className="devices-container-cards">
 
-            <div className="fade-bottom"></div>
+                        {devices.map((device) => (
+                            <DeviceCard
+                                key={device.id}
+                                device={device}
+                                measurement={device.measurement}
+                                chartData={device.chart}
+                            />
+                        ))}
+
+                    </div>
+                )}
+
+                <div className="fade-bottom"></div>
+
+            </div>
 
         </div>
     );

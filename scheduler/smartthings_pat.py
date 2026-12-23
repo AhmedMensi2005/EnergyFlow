@@ -230,6 +230,9 @@ def clear(page, headed=False):
     return deleted
 
 
+
+
+
 def generate_token(page, headed=False):
     ensure_logged_in(page, headed=headed)
 

@@ -58,7 +58,7 @@ export default function DeviceCard({
                     <span>Today</span>
                 </div>
 
-                <ResponsiveContainer width="100%" height={170}>
+                <ResponsiveContainer width="100%" height={130}>
                     <LineChart
                         data={chartData}
                         margin={{

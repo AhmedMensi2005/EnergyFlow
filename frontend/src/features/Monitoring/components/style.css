@@ -1,15 +1,18 @@
 .device-card {
     width: 350px;
+    flex: 0 0 auto;
+    height: auto;
+    align-self: flex-start;
     background: var(--card);
 
     border-radius: var(--radius-lg);
     border: 1px solid var(--border);
 
-    padding: 16px;
+    padding: 14px;
 
     display: flex;
     flex-direction: column;
-    gap: 17px;
+    gap: 12px;
 
     box-shadow: var(--shadow-md);
 }
@@ -62,7 +65,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 18px 18px 10px;
+    padding: 12px 14px 6px;
 
     display: flex;
     flex-direction: column;
@@ -77,7 +80,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
 }
 
 .chart-header h4 {
@@ -110,7 +113,7 @@
 .metrics {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 8px;
 }
 
 .metric-box {
@@ -118,7 +121,7 @@
     align-items: center;
     gap: 10px;
 
-    padding: 10px;
+    padding: 8px;
 
     background: var(--card);
     border: 1px solid var(--border);
@@ -160,7 +163,7 @@
     align-items: center;
 
     border-top: 1px solid var(--border);
-    padding-top: 18px;
+    padding-top: 12px;
 }
 
 .mode {
@@ -192,11 +195,6 @@
 .status.inactive {
     background: var(--offline-bg);
     color: var(--offline-color);
-}
-
-.status.maintenance {
-    background: #fff7ed;
-    color: var(--warning);
 }
 
 .updated {

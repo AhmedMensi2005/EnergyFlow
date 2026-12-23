@@ -1,9 +1,19 @@
 
 .monitoring-page{
-    position:relative;
-    height:80vh;
-    overflow:hidden;
+    display:grid;
+    grid-template-rows:auto minmax(0, 1fr);
+    height:calc(100vh - 138px);
+    max-height:calc(100vh - 138px);
+    min-height:0;
+    gap:0;
     background:#f4f7fb;
+}
+
+.monitoring-content{
+    position:relative;
+    min-height:0;
+    height:100%;
+    overflow:hidden;
 }
 
 /* Scroll Area */
@@ -11,8 +21,11 @@
 .devices-container-cards{
 
     height:100%;
+    min-height:0;
+    box-sizing:border-box;
 
     overflow-y:auto;
+    overscroll-behavior:contain;
 
     padding:20px;
 
@@ -23,6 +36,7 @@
     gap:32px;
 
     align-content:flex-start;
+    align-items:flex-start;
 
     justify-content:flex-start;
 

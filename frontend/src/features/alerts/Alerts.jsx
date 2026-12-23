@@ -91,7 +91,12 @@ const Alerts = () => {
                     alert.message?.toLowerCase().includes(searchValue) ||
                     alert.device_name?.toLowerCase().includes(searchValue) ||
                     alert.room_name?.toLowerCase().includes(searchValue) ||
-                    alert.rule_name?.toLowerCase().includes(searchValue)
+                    alert.rule_name?.toLowerCase().includes(searchValue) ||
+                    (alert.affected_devices || []).some((device) =>
+                        device.name?.toLowerCase().includes(searchValue) ||
+                        device.label?.toLowerCase().includes(searchValue) ||
+                        device.room_name?.toLowerCase().includes(searchValue)
+                    )
                 );
             });
         }

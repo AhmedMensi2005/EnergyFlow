@@ -19,6 +19,23 @@ const AlertDetails = ({
     const [error, setError] =
         useState("");
 
+    const affectedDevices = alert.affected_devices || [];
+
+    const groupedAffectedDevices = affectedDevices.reduce(
+        (groups, device) => {
+            const roomName = device.room_name || "Unassigned";
+            const label = device.name;
+
+            if (!groups[roomName]) {
+                groups[roomName] = [];
+            }
+
+            groups[roomName].push(label);
+            return groups;
+        },
+        {}
+    );
+
 
     const formatDate = (date) => {
 
@@ -139,7 +156,9 @@ const AlertDetails = ({
                         </h2>
 
                         <p>
-                            {alert.device_name || "Unknown device"}
+                            {affectedDevices.length > 1
+                                ? `${affectedDevices.length} devices`
+                                : alert.device_name || "Unknown device"}
                         </p>
 
                     </div>
@@ -294,6 +313,41 @@ const AlertDetails = ({
                         </div>
 
                     </section>
+
+
+                    {affectedDevices.length > 0 && (
+
+                        <section className="detail-section">
+
+                            <h4>
+                                Affected devices
+                            </h4>
+
+                            <div className="detail-grid">
+
+                                {Object.entries(groupedAffectedDevices).map(
+                                    ([roomName, deviceNames]) => (
+
+                                        <div key={roomName}>
+
+                                            <span>
+                                                {roomName}
+                                            </span>
+
+                                            <strong>
+                                                {deviceNames.join(", ")}
+                                            </strong>
+
+                                        </div>
+
+                                    )
+                                )}
+
+                            </div>
+
+                        </section>
+
+                    )}
 
 
                     {/* MESSAGE */}

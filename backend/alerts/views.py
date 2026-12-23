@@ -4,8 +4,12 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Alert, AlertRule
-from .serializers import AlertSerializer, AlertRuleSerializer
+from .models import Alert, AlertRule, AlertSettings
+from .serializers import (
+    AlertSerializer,
+    AlertRuleSerializer,
+    AlertSettingsSerializer,
+)
 
 
 # ============================================================
@@ -210,6 +214,44 @@ class NotificationReadView(APIView):
         return Response(
             notification_data,
             status=status.HTTP_200_OK
+        )
+
+
+# ============================================================
+# ALERT SETTINGS
+# ============================================================
+
+class AlertSettingsView(APIView):
+
+    def get(self, request):
+
+        alert_settings, _created = AlertSettings.objects.get_or_create(
+            pk=1
+        )
+
+        return Response(
+            AlertSettingsSerializer(alert_settings).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def patch(self, request):
+
+        alert_settings, _created = AlertSettings.objects.get_or_create(
+            pk=1
+        )
+
+        serializer = AlertSettingsSerializer(
+            alert_settings,
+            data=request.data,
+            partial=True,
+        )
+
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK,
         )
 
 

@@ -596,9 +596,8 @@
   font-size: 12px;
   line-height: 1.4;
 
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- severity badge ---------- */
@@ -1035,6 +1034,9 @@
 
   font-size: 13px;
   line-height: 1.6;
+
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 
